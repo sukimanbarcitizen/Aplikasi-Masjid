@@ -1837,6 +1837,19 @@
     }
 
     // ==================== DATA ACCESS LAYER (PREVIEW vs FIREBASE) ====================
+    async function loadPublicProfile() {
+      if (IS_PREVIEW || !db) return;
+      try {
+        const profSnap = await getDoc(doc(db, "settings", "masjid_profile"));
+        if (profSnap.exists()) {
+          state.profile = { ...state.profile, ...profSnap.data() };
+          updateBrandUI();
+        }
+      } catch (err) {
+        console.error("Gagal memuat profil publik masjid:", err);
+      }
+    }
+
     async function loadAllData() {
       if (IS_PREVIEW) {
         renderAll();
@@ -1848,34 +1861,39 @@
         if (profSnap.exists()) {
           state.profile = { ...state.profile, ...profSnap.data() };
         }
+
         // 2. Kategori
         const catSnap = await getDocs(collection(db, "categories"));
-        state.categories = catSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.categories = catSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
         // 3. Transaksi
         const txSnap = await getDocs(collection(db, "transactions"));
-        state.transactions = txSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.transactions = txSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
         // 4. Donatur
-        const donSnap = await getDocs(collection(db, "donors"));
-        state.donors = donSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        // 5. Jamaah
-        const jamSnap = await getDocs(collection(db, "jamaah"));
-        state.jamaah = jamSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        // 6. Setoran Iuran Wajib
+        const donorSnap = await getDocs(collection(db, "donors"));
+        state.donors = donorSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+        // 5. Users
+        const userSnap = await getDocs(collection(db, "users"));
+        state.users = userSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+        // 6. Data Jamaah
+        const jamaahSnap = await getDocs(collection(db, "jamaah"));
+        state.jamaah = jamaahSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+        // 7. Setoran Iuran Wajib
         const iuranSnap = await getDocs(collection(db, "iuran_wajib"));
-        state.iuranWajib = iuranSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        // 7. Users (hanya perlu dimuat jika Admin)
-        if (isAdmin()) {
-          const usrSnap = await getDocs(collection(db, "users"));
-          state.users = usrSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        }
+        state.iuranWajib = iuranSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
         renderAll();
       } catch (err) {
-        console.error(err);
-        showToast("Gagal memuat data dari Firebase: " + err.message, "error");
+        console.error("Gagal memuat data Firestore:", err);
+        showToast("Gagal memuat data dari Firebase Firestore.", "error");
       }
     }
 
-    // ==================== AUTHENTICATION (HYBRID) ====================
+    // ==================== LOGIN HYBRID & AUTENTIKASI ====================
     function setupLoginUI() {
       if (IS_PREVIEW) {
         $("login-preview-badge").classList.remove("hidden");
@@ -1883,34 +1901,64 @@
         $("login-demo-info").classList.remove("hidden");
         $("sidebar-preview-badge").classList.remove("hidden");
         $("mobile-preview-badge").classList.remove("hidden");
+      } else {
+        $("login-preview-badge").classList.add("hidden");
+        $("login-quick-section").classList.add("hidden");
+        $("login-demo-info").classList.add("hidden");
+        $("sidebar-preview-badge").classList.add("hidden");
+        $("mobile-preview-badge").classList.add("hidden");
       }
-      updateBrandUI();
+
       $("login-view").classList.remove("hidden");
       $("app-view").classList.add("hidden");
+      updateBrandUI();
       lucide.createIcons();
     }
 
-    // Toggle Show / Hide Password pada Halaman Login (Aktif di semua mode)
-    function resetPasswordVisibility() {
-      const pwdInput = $("login-password");
-      const toggleBtn = $("toggle-login-password");
-      pwdInput.type = "password";
-      toggleBtn.setAttribute("aria-label", "Tampilkan kata sandi");
-      toggleBtn.innerHTML = `<i data-lucide="eye" class="w-4 h-4"></i>`;
+    function switchLoginTab(mode) {
+      state.loginMode = mode;
+      $("login-error").classList.add("hidden");
+      const tabAdmin = $("tab-login-admin");
+      const tabUser = $("tab-login-user");
+      const idLabel = $("login-id-label");
+      const idInput = $("login-identifier");
+      const idIcon = $("login-id-icon");
+
+      if (mode === "admin") {
+        tabAdmin.className = "font-display py-2 text-xs sm:text-sm font-semibold rounded-lg bg-emeraldBrand text-white shadow transition";
+        tabUser.className = "font-display py-2 text-xs sm:text-sm font-semibold rounded-lg text-gray-300 hover:text-white transition";
+        idLabel.textContent = "Email Admin";
+        idInput.type = "email";
+        idInput.placeholder = "admin@masjid.id";
+        idIcon.setAttribute("data-lucide", "mail");
+      } else {
+        tabUser.className = "font-display py-2 text-xs sm:text-sm font-semibold rounded-lg bg-emeraldBrand text-white shadow transition";
+        tabAdmin.className = "font-display py-2 text-xs sm:text-sm font-semibold rounded-lg text-gray-300 hover:text-white transition";
+        idLabel.textContent = "Username Jamaah";
+        idInput.type = "text";
+        idInput.placeholder = "Masukkan username";
+        idIcon.setAttribute("data-lucide", "user");
+      }
+      idInput.value = "";
+      $("login-password").value = "";
       lucide.createIcons();
     }
 
+    $("tab-login-admin").addEventListener("click", () => switchLoginTab("admin"));
+    $("tab-login-user").addEventListener("click", () => switchLoginTab("user"));
+
+    // Toggle Show / Hide Password
     $("toggle-login-password").addEventListener("click", () => {
-      const pwdInput = $("login-password");
-      const toggleBtn = $("toggle-login-password");
-      const isHidden = pwdInput.type === "password";
-      pwdInput.type = isHidden ? "text" : "password";
-      toggleBtn.setAttribute("aria-label", isHidden ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
-      toggleBtn.innerHTML = `<i data-lucide="${isHidden ? "eye-off" : "eye"}" class="w-4 h-4"></i>`;
+      const pwInput = $("login-password");
+      const btn = $("toggle-login-password");
+      const isHidden = pwInput.type === "password";
+      pwInput.type = isHidden ? "text" : "password";
+      btn.setAttribute("aria-label", isHidden ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+      btn.innerHTML = `<i data-lucide="${isHidden ? "eye-off" : "eye"}" class="w-4 h-4"></i>`;
       lucide.createIcons();
     });
 
-    // Quick Login Admin & Pengurus (Hanya aktif saat IS_PREVIEW === true)
+    // Quick Login (Hanya aktif saat IS_PREVIEW === true)
     $("btn-quick-login-admin").addEventListener("click", () => {
       if (!IS_PREVIEW) return;
       switchLoginTab("admin");
@@ -1922,208 +1970,228 @@
     $("btn-quick-login-pengurus").addEventListener("click", () => {
       if (!IS_PREVIEW) return;
       switchLoginTab("user");
-      $("login-identifier").value = "jamaah";
+      $("login-identifier").value = "pengurus";
       $("login-password").value = "123456";
       $("login-form").requestSubmit();
     });
 
-    function switchLoginTab(mode) {
-      state.loginMode = mode;
-      const isAdm = mode === "admin";
-      $("tab-login-admin").className = isAdm
-        ? "font-display py-2 text-xs sm:text-sm font-semibold rounded-lg bg-emeraldBrand text-white shadow transition"
-        : "font-display py-2 text-xs sm:text-sm font-semibold rounded-lg text-gray-300 hover:text-white transition";
-      $("tab-login-user").className = !isAdm
-        ? "font-display py-2 text-xs sm:text-sm font-semibold rounded-lg bg-emeraldBrand text-white shadow transition"
-        : "font-display py-2 text-xs sm:text-sm font-semibold rounded-lg text-gray-300 hover:text-white transition";
-
-      $("login-id-label").textContent = isAdm ? "Email Admin" : "Username Jamaah";
-      $("login-identifier").type = isAdm ? "email" : "text";
-      $("login-identifier").placeholder = isAdm ? "admin@masjid.id" : "jamaah";
-      $("login-identifier").value = "";
-      $("login-id-icon").setAttribute("data-lucide", isAdm ? "mail" : "user");
-      $("login-error").classList.add("hidden");
-      lucide.createIcons();
-    }
-
-    $("tab-login-admin").addEventListener("click", () => switchLoginTab("admin"));
-    $("tab-login-user").addEventListener("click", () => switchLoginTab("user"));
-
     $("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const identifier = $("login-identifier").value.trim();
-      const password = $("login-password").value.trim();
+      const password = $("login-password").value;
       const errBox = $("login-error");
-      const btn = $("login-submit-btn");
-
+      const submitBtn = $("login-submit-btn");
       errBox.classList.add("hidden");
-      btn.disabled = true;
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<span>Memverifikasi...</span>`;
 
       try {
         if (state.loginMode === "admin") {
           if (IS_PREVIEW) {
-            if (identifier !== "admin@masjid.id" || password !== "admin123") {
+            if (identifier === "admin@masjid.id" && password === "admin123") {
+              state.currentUser = { role: "admin", nama: "Administrator DKM", email: identifier };
+              await enterApp();
+            } else {
               throw new Error("Email atau kata sandi Admin demo salah.");
             }
-            state.currentUser = { role: "admin", nama: "Bendahara DKM (Demo)", email: identifier };
           } else {
             const cred = await signInWithEmailAndPassword(auth, identifier, password);
-            state.currentUser = { role: "admin", nama: cred.user.displayName || "Admin DKM", email: cred.user.email };
+            state.currentUser = {
+              role: "admin",
+              nama: cred.user.displayName || "Admin Masjid",
+              email: cred.user.email
+            };
+            await enterApp();
           }
         } else {
+          // Login Pengurus / Jamaah via koleksi Firestore `users`
           if (IS_PREVIEW) {
-            const matched = state.users.find(
-              u => u.username === identifier && u.password === password && u.status === "aktif"
+            const found = state.users.find(
+              (u) => u.username.toLowerCase() === identifier.toLowerCase() && u.password === password
             );
-            if (!matched) throw new Error("Username/password salah atau akun belum aktif.");
-            state.currentUser = { role: matched.role, nama: matched.namaLengkap, username: matched.username };
+            if (!found) throw new Error("Username atau kata sandi tidak ditemukan.");
+            if (found.status !== "aktif") throw new Error("Akun ini sedang dinonaktifkan oleh Admin.");
+            state.currentUser = { role: found.role, nama: found.namaLengkap, username: found.username };
+            await enterApp();
           } else {
-            const q = query(
-              collection(db, "users"),
-              where("username", "==", identifier),
-              where("password", "==", password),
-              where("status", "==", "aktif")
-            );
+            const q = query(collection(db, "users"), where("username", "==", identifier));
             const snap = await getDocs(q);
-            const matched = !snap.empty ? { id: snap.docs[0].id, ...snap.docs[0].data() } : null;
-            if (!matched) throw new Error("Username/password salah atau akun belum aktif.");
-            state.currentUser = { role: matched.role, nama: matched.namaLengkap, username: matched.username };
+            if (snap.empty) throw new Error("Username tidak terdaftar di sistem.");
+            const userData = snap.docs[0].data();
+            if (userData.password !== password) throw new Error("Kata sandi tidak sesuai.");
+            if (userData.status !== "aktif") throw new Error("Akun Anda sedang dinonaktifkan.");
+            state.currentUser = {
+              role: userData.role || "jamaah",
+              nama: userData.namaLengkap || userData.username,
+              username: userData.username
+            };
+            await enterApp();
           }
         }
-
-        enterApp();
       } catch (err) {
-        errBox.textContent = err.message || "Gagal masuk. Periksa kembali kredensial Anda.";
+        let msg = err.message || "Gagal masuk. Periksa kembali kredensial Anda.";
+        if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found") {
+          msg = "Email atau kata sandi Admin tidak valid.";
+        } else if (err.code === "auth/too-many-requests") {
+          msg = "Terlalu banyak percobaan login. Silakan coba beberapa saat lagi.";
+        }
+        errBox.textContent = msg;
         errBox.classList.remove("hidden");
       } finally {
-        btn.disabled = false;
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Masuk ke Aplikasi</span>`;
+        lucide.createIcons();
       }
     });
-
-    async function handleLogout() {
-      try {
-        if (!IS_PREVIEW && isAdmin() && auth?.currentUser) {
-          await signOut(auth);
-        }
-      } catch (_) {}
-      state.currentUser = null;
-      $("login-password").value = "";
-      resetPasswordVisibility();
-      $("app-view").classList.add("hidden");
-      $("login-view").classList.remove("hidden");
-      showToast("Anda telah keluar dari aplikasi.", "info");
-    }
-
-    $("btn-logout-desktop").addEventListener("click", handleLogout);
-    $("btn-logout-mobile").addEventListener("click", handleLogout);
 
     async function enterApp() {
       $("login-view").classList.add("hidden");
       $("app-view").classList.remove("hidden");
 
+      // Set info user di sidebar, header mobile & panel menu HP
       const roleLabel = state.currentUser.role === "admin"
-        ? "Administrator DKM"
+        ? "Admin"
         : state.currentUser.role === "pengurus"
-        ? "Pengurus Masjid"
+        ? "Pengurus"
         : "Jamaah";
 
-      $("sidebar-user-name").textContent = state.currentUser.nama || "Pengguna";
+      $("sidebar-user-name").textContent = state.currentUser.nama;
       $("sidebar-user-role").textContent = roleLabel;
       $("mobile-user-role").textContent = roleLabel;
-      $("mob-sheet-user-name").textContent = (state.currentUser.nama || "Pengguna").toUpperCase();
+      $("mob-sheet-user-name").textContent = state.currentUser.nama;
       $("mob-sheet-user-meta").textContent = `${roleLabel.toUpperCase()} • 6 Menu Tersedia`;
 
-      document.querySelectorAll(".admin-only").forEach(el => {
-        el.classList.toggle("hidden", !isAdmin());
+      // Tampilkan / sembunyikan elemen khusus Admin
+      document.querySelectorAll(".admin-only").forEach((el) => {
+        if (isAdmin()) el.classList.remove("hidden");
+        else el.classList.add("hidden");
       });
 
       populatePeriodFilters();
       await loadAllData();
       navigateTo("dashboard");
-      showToast(`Selamat datang, ${state.currentUser.nama}!`);
+      showToast(`Selamat datang, ${state.currentUser.nama}`);
     }
 
-    // ==================== NAVIGASI ====================
+    async function handleLogout() {
+      closeMobMenuSheet();
+      if (!IS_PREVIEW && auth?.currentUser) {
+        try { await signOut(auth); } catch (_) {}
+      }
+      state.currentUser = null;
+      $("login-password").type = "password";
+      $("login-password").value = "";
+      $("toggle-login-password").innerHTML = `<i data-lucide="eye" class="w-4 h-4"></i>`;
+      $("app-view").classList.add("hidden");
+      $("login-view").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    $("btn-logout-desktop").addEventListener("click", handleLogout);
+    $("btn-logout-mobile").addEventListener("click", handleLogout);
+    $("btn-mob-sheet-logout").addEventListener("click", handleLogout);
+
+    // ==================== NAVIGASI & MOBILE MENU SHEET ====================
     let isMobMenuOpen = false;
 
-    function setMobileMenuOpen(open) {
-      isMobMenuOpen = !!open;
+    function openMobMenuSheet() {
+      isMobMenuOpen = true;
       const overlay = $("mob-menu-overlay");
-      const toggleBtn = $("btn-mob-menu-toggle");
-      const iconOpen = $("mob-orb-icon-open");
-      const iconClose = $("mob-orb-icon-close");
-      if (!overlay || !toggleBtn) return;
-
-      overlay.classList.toggle("mob-overlay-open", isMobMenuOpen);
-      overlay.classList.toggle("mob-overlay-closed", !isMobMenuOpen);
-      toggleBtn.setAttribute("aria-expanded", String(isMobMenuOpen));
-      toggleBtn.classList.toggle("rotate-90", isMobMenuOpen);
-      if (iconOpen && iconClose) {
-        iconOpen.classList.toggle("hidden", isMobMenuOpen);
-        iconClose.classList.toggle("hidden", !isMobMenuOpen);
-      }
+      overlay.classList.remove("mob-overlay-closed");
+      overlay.classList.add("mob-overlay-open");
+      $("btn-mob-menu-toggle").setAttribute("aria-expanded", "true");
+      $("mob-orb-icon-open").classList.add("hidden");
+      $("mob-orb-icon-close").classList.remove("hidden");
+      lucide.createIcons();
     }
 
-    $("btn-mob-menu-toggle").addEventListener("click", () => setMobileMenuOpen(!isMobMenuOpen));
-    $("btn-mob-sheet-close").addEventListener("click", () => setMobileMenuOpen(false));
-    $("mob-menu-backdrop").addEventListener("click", () => setMobileMenuOpen(false));
-    $("btn-mob-sheet-logout").addEventListener("click", () => {
-      setMobileMenuOpen(false);
-      handleLogout();
-    });
+    function closeMobMenuSheet() {
+      isMobMenuOpen = false;
+      const overlay = $("mob-menu-overlay");
+      overlay.classList.remove("mob-overlay-open");
+      overlay.classList.add("mob-overlay-closed");
+      $("btn-mob-menu-toggle").setAttribute("aria-expanded", "false");
+      $("mob-orb-icon-open").classList.remove("hidden");
+      $("mob-orb-icon-close").classList.add("hidden");
+    }
 
-    function navigateTo(page) {
-      state.activePage = page;
-      setMobileMenuOpen(false);
+    function toggleMobMenuSheet() {
+      if (isMobMenuOpen) closeMobMenuSheet();
+      else openMobMenuSheet();
+    }
 
-      document.querySelectorAll(".page-section").forEach(sec => {
-        const isTarget = sec.id === `page-${page}`;
-        sec.classList.toggle("hidden", !isTarget);
+    $("btn-mob-menu-toggle").addEventListener("click", toggleMobMenuSheet);
+    $("btn-mob-sheet-close").addEventListener("click", closeMobMenuSheet);
+    $("mob-menu-backdrop").addEventListener("click", closeMobMenuSheet);
+
+    function navigateTo(pageName) {
+      state.activePage = pageName;
+      closeMobMenuSheet();
+
+      document.querySelectorAll(".page-section").forEach((sec) => {
+        sec.classList.add("hidden");
         sec.classList.remove("page-animate");
-        if (isTarget) {
-          void sec.offsetWidth; // trigger reflow agar animasi perpindahan selalu berjalan mulus
-          sec.classList.add("page-animate");
+      });
+      const target = $(`page-${pageName}`);
+      if (target) {
+        target.classList.remove("hidden");
+        void target.offsetWidth;
+        target.classList.add("page-animate");
+      }
+
+      // Desktop Sidebar Active
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        if (btn.dataset.nav === pageName) btn.classList.add("nav-item-active");
+        else btn.classList.remove("nav-item-active");
+      });
+
+      // Mobile Bottom Nav Active
+      document.querySelectorAll(".mob-nav-btn").forEach((btn) => {
+        if (btn.dataset.nav === pageName) {
+          btn.classList.remove("text-slate-400");
+          btn.classList.add("text-emeraldBrand", "font-bold");
+        } else {
+          btn.classList.add("text-slate-400");
+          btn.classList.remove("text-emeraldBrand", "font-bold");
         }
       });
 
-      document.querySelectorAll(".nav-btn").forEach(btn => {
-        const active = btn.dataset.nav === page;
-        btn.classList.toggle("nav-item-active", active);
-      });
-
-      document.querySelectorAll(".mob-nav-btn[data-nav]").forEach(btn => {
-        const active = btn.dataset.nav === page;
-        btn.classList.toggle("text-emeraldBrand", active);
-        btn.classList.toggle("font-semibold", active);
-        btn.classList.toggle("-translate-y-0.5", active);
-        btn.classList.toggle("text-slate-400", !active);
-        btn.classList.toggle("font-medium", !active);
-      });
-
-      document.querySelectorAll(".mob-sheet-item[data-nav]").forEach(btn => {
-        const active = btn.dataset.nav === page;
-        btn.classList.toggle("mob-sheet-item-active", active);
+      // Mobile All-Menu Sheet Active
+      document.querySelectorAll(".mob-sheet-item").forEach((btn) => {
+        if (btn.dataset.nav === pageName) btn.classList.add("mob-sheet-item-active");
+        else btn.classList.remove("mob-sheet-item-active");
       });
 
       $("main-scroll").scrollTop = 0;
 
-      if (page === "dashboard") renderDashboard();
-      if (page === "master-data") {
-        switchMasterTab(state.activeMasterTab);
+      if (pageName === "dashboard") renderDashboard();
+      if (pageName === "master-data") {
+        renderJamaah();
+        renderIuran();
+        renderRekap();
       }
-      if (page === "transaksi") renderTransactions();
-      if (page === "laporan") renderReport();
-      if (page === "donatur") renderDonors();
-      if (page === "pengaturan") renderSettings();
+      if (pageName === "transaksi") renderTransactions();
+      if (pageName === "laporan") renderReport();
+      if (pageName === "donatur") renderDonors();
+      if (pageName === "pengaturan") renderSettings();
+
       lucide.createIcons();
     }
 
-    document.querySelectorAll(".nav-btn, .mob-nav-btn[data-nav], .mob-sheet-item[data-nav]").forEach(btn => {
+    document.querySelectorAll("[data-nav]").forEach((btn) => {
       btn.addEventListener("click", () => navigateTo(btn.dataset.nav));
     });
-
-    document.querySelectorAll("[data-nav-jump]").forEach(btn => {
+    document.querySelectorAll("[data-nav-jump]").forEach((btn) => {
       btn.addEventListener("click", () => navigateTo(btn.dataset.navJump));
+    });
+
+    // Quick Action Dashboard
+    $("qa-masuk").addEventListener("click", () => openTxModal(null, "masuk"));
+    $("qa-keluar").addEventListener("click", () => openTxModal(null, "keluar"));
+    $("qa-print").addEventListener("click", () => {
+      navigateTo("laporan");
+      setTimeout(() => generateReportPDF(), 250);
     });
 
     // ==================== BRAND & PROFIL UI ====================
@@ -2132,14 +2200,15 @@
       const icon = $(iconId);
       if (!img || !icon) return;
       if (url && url.trim()) {
-        img.src = url.trim();
-        img.classList.remove("hidden");
-        icon.classList.add("hidden");
         img.onerror = () => {
           img.classList.add("hidden");
           icon.classList.remove("hidden");
         };
+        img.src = url.trim();
+        img.classList.remove("hidden");
+        icon.classList.add("hidden");
       } else {
+        img.onerror = null;
         img.src = "";
         img.classList.add("hidden");
         icon.classList.remove("hidden");
@@ -2148,21 +2217,26 @@
 
     function updateBrandUI() {
       const p = state.profile;
-      $("login-masjid-name").textContent = p.namaMasjid || "KAS Masjid";
-      $("sidebar-masjid-name").textContent = p.namaMasjid || "KAS Masjid";
-      $("sidebar-masjid-slogan").textContent = p.slogan || "Amanah & Transparan";
-      $("mobile-masjid-name").textContent = p.namaMasjid || "KAS Masjid";
-      $("dash-hero-masjid").textContent = p.namaMasjid || "Masjid";
-      $("dash-hero-alamat").textContent = p.alamat || "-";
-      $("rep-masjid-name").textContent = p.namaMasjid || "Masjid";
-      $("rep-masjid-alamat").textContent = p.alamat || "-";
+      const nama = p.namaMasjid || "KAS Masjid";
+      const slogan = p.slogan || "Amanah & Transparan";
+      const alamat = p.alamat || "";
+      const logo = p.logoUrl || "";
 
-      applyLogo("login-logo-img", "login-logo-icon", p.logoUrl);
-      applyLogo("sidebar-logo-img", "sidebar-logo-icon", p.logoUrl);
-      applyLogo("mobile-logo-img", "mobile-logo-icon", p.logoUrl);
-      applyLogo("mob-sheet-logo-img", "mob-sheet-logo-icon", p.logoUrl);
-      applyLogo("rep-logo-img", "rep-logo-icon", p.logoUrl);
-      applyLogo("set-logo-preview", "set-logo-icon", p.logoUrl);
+      $("login-masjid-name").textContent = nama;
+      $("sidebar-masjid-name").textContent = nama;
+      $("sidebar-masjid-slogan").textContent = slogan;
+      $("mobile-masjid-name").textContent = nama;
+      $("dash-hero-masjid").textContent = nama;
+      $("dash-hero-alamat").textContent = alamat || "Laporan Transparan DKM";
+      $("rep-masjid-name").textContent = nama;
+      $("rep-masjid-alamat").textContent = alamat;
+
+      applyLogo("login-logo-img", "login-logo-icon", logo);
+      applyLogo("sidebar-logo-img", "sidebar-logo-icon", logo);
+      applyLogo("mobile-logo-img", "mobile-logo-icon", logo);
+      applyLogo("mob-sheet-logo-img", "mob-sheet-logo-icon", logo);
+      applyLogo("rep-logo-img", "rep-logo-icon", logo);
+      applyLogo("set-logo-preview", "set-logo-icon", logo);
     }
 
     // ==================== FILTER PERIODE ====================
@@ -2171,88 +2245,51 @@
       const curMonth = now.getMonth() + 1;
       const curYear = now.getFullYear();
 
-      const years = new Set([curYear - 1, curYear, curYear + 1]);
-      state.transactions.forEach(t => {
-        if (t.tanggal) years.add(parseInt(t.tanggal.slice(0, 4), 10));
-      });
-      state.iuranWajib.forEach(i => {
-        if (i.tanggal) years.add(parseInt(i.tanggal.slice(0, 4), 10));
-      });
-      const sortedYears = Array.from(years).filter(Boolean).sort((a, b) => b - a);
+      const monthSelectors = [
+        { id: "dash-filter-month", allowAll: false, defaultVal: curMonth },
+        { id: "tx-filter-month", allowAll: true, defaultVal: "" },
+        { id: "rep-filter-month-start", allowAll: false, defaultVal: curMonth },
+        { id: "rep-filter-month", allowAll: false, defaultVal: curMonth },
+        { id: "iuran-filter-month", allowAll: true, defaultVal: "" },
+        { id: "rekap-filter-month", allowAll: true, defaultVal: "" }
+      ];
 
-      const buildMonthOpts = (includeAll) => {
-        let html = includeAll ? `<option value="">Semua Bulan</option>` : "";
+      monthSelectors.forEach(({ id, allowAll, defaultVal }) => {
+        const sel = $(id);
+        if (!sel || sel.options.length > 0) return;
+        if (allowAll) {
+          sel.innerHTML += `<option value="">Semua Bulan</option>`;
+        }
         MONTHS.forEach((m, idx) => {
-          html += `<option value="${String(idx + 1).padStart(2, "0")}">${m}</option>`;
+          const val = String(idx + 1).padStart(2, "0");
+          sel.innerHTML += `<option value="${val}">${m}</option>`;
         });
-        return html;
-      };
+        sel.value = defaultVal ? String(defaultVal).padStart(2, "0") : "";
+      });
 
-      const buildYearOpts = (includeAll) => {
-        let html = includeAll ? `<option value="">Semua Tahun</option>` : "";
-        sortedYears.forEach(y => {
-          html += `<option value="${y}">${y}</option>`;
-        });
-        return html;
-      };
+      const yearSelectors = [
+        { id: "dash-filter-year", allowAll: false, defaultVal: curYear },
+        { id: "tx-filter-year", allowAll: true, defaultVal: "" },
+        { id: "rep-filter-year", allowAll: false, defaultVal: curYear },
+        { id: "iuran-filter-year", allowAll: true, defaultVal: "" },
+        { id: "rekap-filter-year", allowAll: true, defaultVal: "" }
+      ];
 
-      const curMonthStr = String(curMonth).padStart(2, "0");
-
-      if (!$("dash-filter-month").options.length) {
-        $("dash-filter-month").innerHTML = buildMonthOpts(false);
-        $("dash-filter-month").value = curMonthStr;
-      }
-      if (!$("dash-filter-year").options.length) {
-        $("dash-filter-year").innerHTML = buildYearOpts(false);
-        $("dash-filter-year").value = String(curYear);
-      }
-
-      if (!$("tx-filter-month").options.length) {
-        $("tx-filter-month").innerHTML = buildMonthOpts(true);
-        $("tx-filter-month").value = "";
-      }
-      if (!$("tx-filter-year").options.length) {
-        $("tx-filter-year").innerHTML = buildYearOpts(true);
-        $("tx-filter-year").value = String(curYear);
-      }
-
-      if (!$("rep-filter-month-start").options.length) {
-        $("rep-filter-month-start").innerHTML = buildMonthOpts(false);
-        $("rep-filter-month-start").value = curMonthStr;
-      }
-      if (!$("rep-filter-month").options.length) {
-        $("rep-filter-month").innerHTML = buildMonthOpts(false);
-        $("rep-filter-month").value = curMonthStr;
-      }
-      if (!$("rep-filter-year").options.length) {
-        $("rep-filter-year").innerHTML = buildYearOpts(false);
-        $("rep-filter-year").value = String(curYear);
-      }
-
-      if (!$("iuran-filter-month").options.length) {
-        $("iuran-filter-month").innerHTML = buildMonthOpts(true);
-        $("iuran-filter-month").value = "";
-      }
-      if (!$("iuran-filter-year").options.length) {
-        $("iuran-filter-year").innerHTML = buildYearOpts(true);
-        $("iuran-filter-year").value = String(curYear);
-      }
-
-      if (!$("rekap-filter-month").options.length) {
-        $("rekap-filter-month").innerHTML = buildMonthOpts(true);
-        $("rekap-filter-month").value = "";
-      }
-      if (!$("rekap-filter-year").options.length) {
-        $("rekap-filter-year").innerHTML = buildYearOpts(true);
-        $("rekap-filter-year").value = String(curYear);
-      }
+      yearSelectors.forEach(({ id, allowAll, defaultVal }) => {
+        const sel = $(id);
+        if (!sel || sel.options.length > 0) return;
+        if (allowAll) {
+          sel.innerHTML += `<option value="">Semua Tahun</option>`;
+        }
+        for (let y = curYear + 1; y >= curYear - 5; y--) {
+          sel.innerHTML += `<option value="${y}">${y}</option>`;
+        }
+        sel.value = defaultVal ? String(defaultVal) : "";
+      });
     }
 
     function renderAll() {
       updateBrandUI();
-      populatePeriodFilters();
-      populateTxCategoryFilter();
-      populateRtFilters();
       renderDashboard();
       renderJamaah();
       renderIuran();
@@ -2266,87 +2303,82 @@
 
     // ==================== PAGE 1: DASHBOARD ====================
     function renderDashboard() {
-      const m = $("dash-filter-month").value || String(new Date().getMonth() + 1).padStart(2, "0");
-      const y = $("dash-filter-year").value || String(new Date().getFullYear());
-      const ymKey = `${y}-${m}`;
+      const m = $("dash-filter-month").value;
+      const y = $("dash-filter-year").value;
+      const ym = `${y}-${m}`;
 
-      // Total saldo kas aktif sepanjang waktu
-      const totalSaldo = state.transactions.reduce((acc, t) => {
+      // Total Saldo Kas Aktif (Kumulatif Seluruh Waktu)
+      let totalMasukAll = 0;
+      let totalKeluarAll = 0;
+      state.transactions.forEach((t) => {
+        if (t.tipe === "masuk") totalMasukAll += Number(t.nominal) || 0;
+        else totalKeluarAll += Number(t.nominal) || 0;
+      });
+      $("dash-hero-saldo").textContent = formatRupiah(totalMasukAll - totalKeluarAll);
+
+      // Filter Bulan & Tahun Terpilih
+      const monthly = state.transactions.filter((t) => (t.tanggal || "").startsWith(ym));
+      let mMasuk = 0, mKeluar = 0, cMasuk = 0, cKeluar = 0;
+      const catTotals = {};
+
+      monthly.forEach((t) => {
         const nom = Number(t.nominal) || 0;
-        return acc + (t.tipe === "masuk" ? nom : -nom);
-      }, 0);
-      $("dash-hero-saldo").textContent = formatRupiah(totalSaldo);
+        if (t.tipe === "masuk") { mMasuk += nom; cMasuk++; }
+        else { mKeluar += nom; cKeluar++; }
+        const key = t.kategoriNama || "Lainnya";
+        catTotals[key] = (catTotals[key] || 0) + nom;
+      });
 
-      // Transaksi pada bulan & tahun terpilih
-      const monthTx = state.transactions.filter(t => (t.tanggal || "").startsWith(ymKey));
-      const masukList = monthTx.filter(t => t.tipe === "masuk");
-      const keluarList = monthTx.filter(t => t.tipe === "keluar");
+      $("dash-kpi-masuk").textContent = formatRupiah(mMasuk);
+      $("dash-kpi-masuk-count").textContent = `${cMasuk} transaksi masuk`;
+      $("dash-kpi-keluar").textContent = formatRupiah(mKeluar);
+      $("dash-kpi-keluar-count").textContent = `${cKeluar} transaksi keluar`;
 
-      const sumMasuk = masukList.reduce((s, t) => s + (Number(t.nominal) || 0), 0);
-      const sumKeluar = keluarList.reduce((s, t) => s + (Number(t.nominal) || 0), 0);
-      const selisih = sumMasuk - sumKeluar;
-
-      $("dash-kpi-masuk").textContent = formatRupiah(sumMasuk);
-      $("dash-kpi-masuk-count").textContent = `${masukList.length} transaksi masuk`;
-      $("dash-kpi-keluar").textContent = formatRupiah(sumKeluar);
-      $("dash-kpi-keluar-count").textContent = `${keluarList.length} transaksi keluar`;
-
-      const selisihEl = $("dash-kpi-selisih");
-      selisihEl.textContent = (selisih >= 0 ? "+" : "") + formatRupiah(selisih);
-      selisihEl.className = `text-2xl font-bold tabular-nums ${selisih >= 0 ? "text-emerald-800" : "text-red-700"}`;
+      const selisih = mMasuk - mKeluar;
+      const selEl = $("dash-kpi-selisih");
+      selEl.textContent = (selisih >= 0 ? "+ " : "- ") + formatRupiah(Math.abs(selisih));
+      selEl.className = `text-2xl font-bold tabular-nums ${selisih >= 0 ? "text-emerald-800" : "text-red-700"}`;
 
       // Pos Kas Terbesar
-      const catTotals = {};
-      monthTx.forEach(t => {
-        const key = t.kategoriNama || "Lainnya";
-        if (!catTotals[key]) catTotals[key] = { total: 0, tipe: t.tipe };
-        catTotals[key].total += Number(t.nominal) || 0;
-      });
-      const topCats = Object.entries(catTotals)
-        .sort((a, b) => b[1].total - a[1].total)
-        .slice(0, 3);
-
-      const posEl = $("dash-pos-populer");
-      if (!topCats.length) {
-        posEl.innerHTML = `<p class="text-gray-400 italic">Belum ada mutasi bulan ini.</p>`;
+      const topCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const posContainer = $("dash-pos-populer");
+      if (topCats.length === 0) {
+        posContainer.innerHTML = `<p class="text-gray-400 italic">Belum ada transaksi bulan ini.</p>`;
       } else {
-        posEl.innerHTML = topCats.map(([name, info]) => `
-          <div class="flex items-center justify-between gap-2 py-0.5">
-            <span class="truncate text-gray-700 font-medium">${escapeHtml(name)}</span>
-            <span class="tabular-nums font-bold shrink-0 ${info.tipe === "masuk" ? "text-emerald-700" : "text-red-600"}">
-              ${formatRupiah(info.total)}
-            </span>
+        posContainer.innerHTML = topCats.map(([name, val]) => `
+          <div class="flex items-center justify-between gap-2 py-1 border-b border-gray-100 last:border-0">
+            <span class="text-gray-700 font-medium truncate">${name}</span>
+            <span class="font-bold text-gray-900 tabular-nums shrink-0">${formatRupiah(val)}</span>
           </div>
         `).join("");
       }
 
       // 5 Transaksi Terbaru
       const recent = [...state.transactions]
-        .sort((a, b) => {
-          const dCmp = (b.tanggal || "").localeCompare(a.tanggal || "");
-          if (dCmp !== 0) return dCmp;
-          return (b.createdAt || "").localeCompare(a.createdAt || "");
-        })
+        .sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || "") || (b.createdAt || "").localeCompare(a.createdAt || ""))
         .slice(0, 5);
 
       const tbody = $("dash-recent-tbody");
-      if (!recent.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="px-5 py-8 text-center text-xs text-gray-400">Belum ada data transaksi kas.</td></tr>`;
+      if (recent.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="px-5 py-8 text-center text-gray-400 text-xs">Belum ada data transaksi kas.</td></tr>`;
       } else {
-        tbody.innerHTML = recent.map(t => `
-          <tr class="hover:bg-gray-50/70 transition">
-            <td class="px-5 py-3 text-xs text-gray-600 whitespace-nowrap">${formatDateID(t.tanggal)}</td>
-            <td class="px-5 py-3 whitespace-nowrap">
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${t.tipe === "masuk" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}">
-                ${escapeHtml(t.kategoriNama || "-")}
-              </span>
-            </td>
-            <td class="px-5 py-3 text-gray-800">${escapeHtml(t.keterangan || "-")}</td>
-            <td class="px-5 py-3 text-right font-bold tabular-nums whitespace-nowrap ${t.tipe === "masuk" ? "text-emerald-700" : "text-red-600"}">
-              ${t.tipe === "masuk" ? "+" : "-"} ${formatRupiah(t.nominal)}
-            </td>
-          </tr>
-        `).join("");
+        tbody.innerHTML = recent.map((t) => {
+          const isIn = t.tipe === "masuk";
+          return `
+            <tr class="hover:bg-gray-50/80 transition">
+              <td class="px-5 py-3.5 text-xs text-gray-600 whitespace-nowrap">${formatDateID(t.tanggal)}</td>
+              <td class="px-5 py-3.5">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isIn ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}">
+                  ${t.kategoriNama || "-"}
+                </span>
+              </td>
+              <td class="px-5 py-3.5 text-xs sm:text-sm text-gray-800">${t.keterangan || "-"}</td>
+              <td class="px-5 py-3.5 text-right font-bold tabular-nums whitespace-nowrap ${isIn ? "text-emerald-700" : "text-red-600"}">
+                ${isIn ? "+" : "-"} ${formatRupiah(t.nominal)}
+              </td>
+            </tr>
+          `;
+        }).join("");
       }
     }
 
@@ -2360,215 +2392,202 @@
       navigateTo("transaksi");
     });
 
-    // ==================== PAGE 1B: MASTER DATA (JAMAAH, SETORAN IURAN WAJIB & REKAP) ====================
+    // ==================== PAGE 1B: MASTER DATA (TAB SWITCHER) ====================
     function switchMasterTab(tab) {
-      state.activeMasterTab = (tab === "iuran" || tab === "rekap") ? tab : "jamaah";
-      const isJamaah = state.activeMasterTab === "jamaah";
-      const isIuran = state.activeMasterTab === "iuran";
-      const isRekap = state.activeMasterTab === "rekap";
-
-      const activeTabCls = "px-5 py-2.5 rounded-full bg-[#0B1A16] text-emerald-300 text-xs sm:text-sm font-semibold shadow-sm inline-flex items-center gap-2 border border-[#0B1A16] transition";
-      const inactiveTabCls = "px-5 py-2.5 rounded-full bg-white text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-semibold shadow-sm inline-flex items-center gap-2 border border-slate-200 transition";
-
-      $("tab-master-jamaah").className = isJamaah ? activeTabCls : inactiveTabCls;
-      $("tab-master-iuran").className = isIuran ? activeTabCls : inactiveTabCls;
-      $("tab-master-rekap").className = isRekap ? activeTabCls : inactiveTabCls;
-
-      $("master-panel-jamaah").classList.toggle("hidden", !isJamaah);
-      $("master-panel-iuran").classList.toggle("hidden", !isIuran);
-      $("master-panel-rekap").classList.toggle("hidden", !isRekap);
-
-      $("master-actions-jamaah").classList.toggle("hidden", !isJamaah);
-      $("master-actions-iuran").classList.toggle("hidden", !isIuran);
-      $("master-actions-rekap").classList.toggle("hidden", !isRekap);
-
-      populateRtFilters();
-      if (isJamaah) {
-        renderJamaah();
-      } else if (isIuran) {
-        renderIuran();
-      } else {
-        renderRekap();
-      }
+      state.activeMasterTab = tab;
+      const tabs = ["jamaah", "iuran", "rekap"];
+      tabs.forEach((t) => {
+        const btn = $(`tab-master-${t}`);
+        const panel = $(`master-panel-${t}`);
+        const actions = $(`master-actions-${t}`);
+        if (t === tab) {
+          btn.className = "px-5 py-2.5 rounded-full bg-[#0B1A16] text-emerald-300 text-xs sm:text-sm font-semibold shadow-sm inline-flex items-center gap-2 border border-[#0B1A16] transition";
+          panel.classList.remove("hidden");
+          actions.classList.remove("hidden");
+        } else {
+          btn.className = "px-5 py-2.5 rounded-full bg-white text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-semibold shadow-sm inline-flex items-center gap-2 border border-slate-200 transition";
+          panel.classList.add("hidden");
+          actions.classList.add("hidden");
+        }
+      });
+      if (tab === "jamaah") renderJamaah();
+      if (tab === "iuran") renderIuran();
+      if (tab === "rekap") renderRekap();
       lucide.createIcons();
     }
 
-    $("tab-master-jamaah").addEventListener("click", () => switchMasterTab("jamaah"));
-    $("tab-master-iuran").addEventListener("click", () => switchMasterTab("iuran"));
-    $("tab-master-rekap").addEventListener("click", () => switchMasterTab("rekap"));
+    document.querySelectorAll("[data-master-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchMasterTab(btn.dataset.masterTab));
+    });
 
-    function populateRtFilters() {
-      const rtSet = new Set();
-      state.jamaah.forEach(j => { if (j.rt) rtSet.add(j.rt.trim()); });
-      state.iuranWajib.forEach(i => { if (i.rt) rtSet.add(i.rt.trim()); });
-      const sortedRt = Array.from(rtSet).sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
-
-      const optsHtml = `<option value="">Semua RT</option>` +
-        sortedRt.map(rt => `<option value="${escapeHtml(rt)}">${escapeHtml(rt)}</option>`).join("");
-
-      ["jamaah-filter-rt", "iuran-filter-rt", "rekap-filter-rt"].forEach(id => {
-        const el = $(id);
-        if (!el) return;
-        const prev = el.value;
-        el.innerHTML = optsHtml;
-        if (sortedRt.includes(prev)) el.value = prev;
-      });
+    // ==================== MASTER DATA: SUB-MENU 1 (DATA JAMAAH) ====================
+    function getUniqueRTs() {
+      const set = new Set();
+      state.jamaah.forEach((j) => { if (j.rt) set.add(j.rt.trim()); });
+      state.iuranWajib.forEach((i) => { if (i.rt) set.add(i.rt.trim()); });
+      return Array.from(set).sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
     }
 
-    // ----- SUB-MENU 1: DATA JAMAAH -----
-    function getFilteredJamaah() {
-      const q = ($("jamaah-filter-search").value || "").trim().toLowerCase();
-      const rt = $("jamaah-filter-rt").value;
-      return state.jamaah
-        .filter(j => {
-          const matchQ = !q ||
-            (j.nama || "").toLowerCase().includes(q) ||
-            (j.rt || "").toLowerCase().includes(q);
-          const matchRt = !rt || (j.rt || "").trim() === rt;
-          return matchQ && matchRt;
-        })
-        .sort((a, b) => (a.nama || "").localeCompare(b.nama || "", "id"));
+    function syncRTFilterOptions(selectId) {
+      const sel = $(selectId);
+      if (!sel) return;
+      const curVal = sel.value;
+      const rts = getUniqueRTs();
+      sel.innerHTML = `<option value="">Semua RT</option>` + rts.map((r) => `<option value="${r}">${r}</option>`).join("");
+      if (rts.includes(curVal)) sel.value = curVal;
     }
 
     function renderJamaah() {
-      const filtered = getFilteredJamaah();
+      syncRTFilterOptions("jamaah-filter-rt");
+      const q = ($("jamaah-filter-search").value || "").trim().toLowerCase();
+      const rtFilter = $("jamaah-filter-rt").value;
+
+      $("jamaah-search-clear").classList.toggle("hidden", !q);
+
+      const sorted = [...state.jamaah].sort((a, b) =>
+        (a.rt || "").localeCompare(b.rt || "", "id", { numeric: true }) || (a.nama || "").localeCompare(b.nama || "", "id")
+      );
+
+      const filtered = sorted.filter((j) => {
+        const matchQ = !q || (j.nama || "").toLowerCase().includes(q) || (j.rt || "").toLowerCase().includes(q);
+        const matchRT = !rtFilter || (j.rt || "").trim() === rtFilter;
+        return matchQ && matchRT;
+      });
+
       $("master-jamaah-tab-count").textContent = state.jamaah.length;
       $("jamaah-total-count").textContent = state.jamaah.length;
       $("jamaah-shown-count").textContent = filtered.length;
 
       const tbody = $("jamaah-table-tbody");
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="${isAdmin() ? 4 : 3}" class="px-5 py-10 text-center text-xs text-slate-400">Belum ada data jamaah yang sesuai.</td></tr>`;
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${isAdmin() ? 4 : 3}" class="px-5 py-10 text-center text-slate-400 text-xs">Belum ada data jamaah yang sesuai.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered.map((j, idx) => `
         <tr class="hover:bg-slate-50/80 transition">
-          <td class="px-5 py-3.5 text-slate-500 font-medium tabular-nums">${idx + 1}</td>
-          <td class="px-5 py-3.5 font-bold text-slate-900">${escapeHtml(j.nama || "-")}</td>
+          <td class="px-5 py-3.5 text-xs font-semibold text-slate-500 tabular-nums">${idx + 1}</td>
+          <td class="px-5 py-3.5 font-semibold text-slate-900">${j.nama || "-"}</td>
           <td class="px-5 py-3.5">
             <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/70">
-              ${escapeHtml(j.rt || "-")}
+              ${j.rt || "-"}
             </span>
           </td>
           ${isAdmin() ? `
-          <td class="px-5 py-3.5 text-right whitespace-nowrap">
-            <div class="inline-flex items-center gap-1.5">
-              <button data-edit-jamaah="${j.id}" title="Edit Jamaah"
-                class="p-2 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 transition">
-                <i data-lucide="pencil" class="w-4 h-4"></i>
-              </button>
-              <button data-del-jamaah="${j.id}" title="Hapus Jamaah"
-                class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </td>` : ""}
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button data-edit-jamaah="${j.id}" title="Edit Jamaah"
+                  class="p-2 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button data-del-jamaah="${j.id}" title="Hapus Jamaah"
+                  class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+          ` : ""}
         </tr>
       `).join("");
 
-      tbody.querySelectorAll("[data-edit-jamaah]").forEach(btn => {
+      tbody.querySelectorAll("[data-edit-jamaah]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const item = state.jamaah.find(x => x.id === btn.dataset.editJamaah);
+          const item = state.jamaah.find((x) => x.id === btn.dataset.editJamaah);
           if (item) openJamaahModal(item);
         });
       });
-
-      tbody.querySelectorAll("[data-del-jamaah]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const item = state.jamaah.find(x => x.id === btn.dataset.delJamaah);
-          if (!item) return;
-          openConfirm(`Hapus data jamaah "${item.nama}"?`, async () => {
-            try {
-              if (!IS_PREVIEW) await deleteDoc(doc(db, "jamaah", item.id));
-              state.jamaah = state.jamaah.filter(x => x.id !== item.id);
-              populateRtFilters();
-              renderJamaah();
-              showToast("Data jamaah berhasil dihapus.");
-            } catch (err) {
-              showToast("Gagal menghapus jamaah: " + err.message, "error");
-            }
-          });
-        });
+      tbody.querySelectorAll("[data-del-jamaah]").forEach((btn) => {
+        btn.addEventListener("click", () => deleteJamaah(btn.dataset.delJamaah));
       });
-
       lucide.createIcons();
     }
 
-    $("jamaah-filter-search").addEventListener("input", () => {
-      $("jamaah-search-clear").classList.toggle("hidden", !$("jamaah-filter-search").value.trim());
-      renderJamaah();
-    });
-    $("jamaah-search-clear").addEventListener("click", () => {
-      $("jamaah-filter-search").value = "";
-      $("jamaah-search-clear").classList.add("hidden");
-      renderJamaah();
-    });
+    $("jamaah-filter-search").addEventListener("input", renderJamaah);
     $("jamaah-filter-rt").addEventListener("change", renderJamaah);
     $("jamaah-search-btn").addEventListener("click", renderJamaah);
+    $("jamaah-search-clear").addEventListener("click", () => {
+      $("jamaah-filter-search").value = "";
+      renderJamaah();
+    });
 
-    function openJamaahModal(j = null) {
-      $("modal-jamaah-title").textContent = j ? "Edit Data Jamaah" : "Tambah Jamaah";
-      $("jamaah-id").value = j?.id || "";
-      $("jamaah-nama").value = j?.nama || "";
-      $("jamaah-rt").value = j?.rt || "";
+    function openJamaahModal(item = null) {
+      if (!isAdmin()) return;
+      $("jamaah-id").value = item ? item.id : "";
+      $("jamaah-nama").value = item ? item.nama : "";
+      $("jamaah-rt").value = item ? item.rt : "";
+      $("modal-jamaah-title").textContent = item ? "Edit Data Jamaah" : "Tambah Jamaah";
       $("modal-jamaah").classList.remove("hidden");
       lucide.createIcons();
     }
 
-    $("btn-add-jamaah").addEventListener("click", () => openJamaahModal(null));
+    $("btn-add-jamaah").addEventListener("click", () => openJamaahModal());
 
     $("jamaah-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!isAdmin()) return;
-
-      const id = $("jamaah-id").value.trim();
+      const id = $("jamaah-id").value;
       const payload = {
         nama: $("jamaah-nama").value.trim(),
-        rt: $("jamaah-rt").value.trim()
+        rt: $("jamaah-rt").value.trim(),
+        updatedAt: new Date().toISOString()
       };
       if (!payload.nama || !payload.rt) return;
 
       try {
-        if (id) {
-          if (!IS_PREVIEW) await updateDoc(doc(db, "jamaah", id), payload);
-          const idx = state.jamaah.findIndex(x => x.id === id);
-          if (idx > -1) state.jamaah[idx] = { ...state.jamaah[idx], ...payload };
-          showToast("Data jamaah diperbarui.");
-        } else {
-          payload.createdAt = new Date().toISOString();
-          if (IS_PREVIEW) {
-            state.jamaah.push({ id: "j_" + Date.now(), ...payload });
+        if (IS_PREVIEW) {
+          if (id) {
+            const idx = state.jamaah.findIndex((j) => j.id === id);
+            if (idx > -1) state.jamaah[idx] = { ...state.jamaah[idx], ...payload };
           } else {
+            state.jamaah.push({ id: "j_" + Date.now(), ...payload, createdAt: new Date().toISOString() });
+          }
+        } else {
+          if (id) {
+            await updateDoc(doc(db, "jamaah", id), payload);
+            const idx = state.jamaah.findIndex((j) => j.id === id);
+            if (idx > -1) state.jamaah[idx] = { ...state.jamaah[idx], ...payload };
+          } else {
+            payload.createdAt = new Date().toISOString();
             const ref = await addDoc(collection(db, "jamaah"), payload);
             state.jamaah.push({ id: ref.id, ...payload });
           }
-          showToast("Jamaah baru berhasil ditambahkan.");
         }
         $("modal-jamaah").classList.add("hidden");
-        populateRtFilters();
         renderJamaah();
+        renderRekap();
+        showToast(id ? "Data jamaah diperbarui." : "Data jamaah berhasil ditambahkan.");
       } catch (err) {
-        showToast("Gagal menyimpan jamaah: " + err.message, "error");
+        console.error(err);
+        showToast("Gagal menyimpan data jamaah.", "error");
       }
     });
 
+    function deleteJamaah(id) {
+      const item = state.jamaah.find((j) => j.id === id);
+      if (!item) return;
+      openConfirm(`Hapus data jamaah "${item.nama}" (${item.rt})?`, async () => {
+        try {
+          if (!IS_PREVIEW) await deleteDoc(doc(db, "jamaah", id));
+          state.jamaah = state.jamaah.filter((j) => j.id !== id);
+          renderJamaah();
+          renderRekap();
+          showToast("Data jamaah dihapus.");
+        } catch (err) {
+          console.error(err);
+          showToast("Gagal menghapus data jamaah.", "error");
+        }
+      });
+    }
+
     // Export Excel Data Jamaah
     $("btn-export-jamaah").addEventListener("click", () => {
-      if (typeof XLSX === "undefined") {
-        showToast("Pustaka Excel belum siap, coba beberapa saat lagi.", "error");
+      if (state.jamaah.length === 0) {
+        showToast("Belum ada data jamaah untuk diekspor.", "info");
         return;
       }
-      const list = getFilteredJamaah();
-      if (!list.length) {
-        showToast("Tidak ada data jamaah untuk diekspor.", "info");
-        return;
-      }
-      const rows = list.map((j, idx) => ({
-        No: idx + 1,
-        Nama: j.nama || "",
-        RT: j.rt || ""
-      }));
+      const rows = [...state.jamaah]
+        .sort((a, b) => (a.rt || "").localeCompare(b.rt || "", "id", { numeric: true }) || (a.nama || "").localeCompare(b.nama || "", "id"))
+        .map((j, idx) => ({ No: idx + 1, Nama: j.nama, RT: j.rt }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Data Jamaah");
@@ -2578,18 +2597,14 @@
 
     // Import Excel Data Jamaah
     $("btn-import-jamaah").addEventListener("click", () => {
+      if (!isAdmin()) return;
       $("import-jamaah-form").reset();
       $("import-progress-wrap").classList.add("hidden");
-      $("import-progress-bar").style.width = "0%";
       $("modal-import-jamaah").classList.remove("hidden");
       lucide.createIcons();
     });
 
     $("btn-download-template-jamaah").addEventListener("click", () => {
-      if (typeof XLSX === "undefined") {
-        showToast("Pustaka Excel belum siap.", "error");
-        return;
-      }
       const sample = [
         { No: 1, Nama: "H. Ahmad Fauzi", RT: "RT 01" },
         { No: 2, Nama: "Bpk. Rahmat Hidayat", RT: "RT 02" }
@@ -2610,9 +2625,9 @@
       const mode = document.querySelector('input[name="import-mode"]:checked')?.value || "append";
       const submitBtn = $("btn-submit-import-jamaah");
       const progWrap = $("import-progress-wrap");
-      const progBar = $("import-progress-bar");
       const progText = $("import-progress-text");
       const progPct = $("import-progress-pct");
+      const progBar = $("import-progress-bar");
 
       submitBtn.disabled = true;
       progWrap.classList.remove("hidden");
@@ -2623,25 +2638,28 @@
         const sheet = wb.Sheets[wb.SheetNames[0]];
         const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
 
-        const parsed = rawRows.map(r => {
-          const keys = Object.keys(r);
-          const namaKey = keys.find(k => k.trim().toLowerCase() === "nama" || k.trim().toLowerCase().includes("nama"));
-          const rtKey = keys.find(k => k.trim().toLowerCase() === "rt" || k.trim().toLowerCase().includes("rt"));
-          return {
-            nama: String(namaKey ? r[namaKey] : "").trim(),
-            rt: String(rtKey ? r[rtKey] : "").trim()
-          };
-        }).filter(item => item.nama);
+        const parsed = rawRows
+          .map((row) => {
+            const keys = Object.keys(row);
+            const namaKey = keys.find((k) => k.trim().toLowerCase() === "nama") || keys.find((k) => k.toLowerCase().includes("nama"));
+            const rtKey = keys.find((k) => k.trim().toLowerCase() === "rt") || keys.find((k) => k.toLowerCase().includes("rt"));
+            return {
+              nama: String(namaKey ? row[namaKey] : "").trim(),
+              rt: String(rtKey ? row[rtKey] : "").trim()
+            };
+          })
+          .filter((r) => r.nama && r.rt);
 
-        if (!parsed.length) {
-          throw new Error("Tidak ditemukan baris valid dengan kolom Nama & RT.");
+        if (parsed.length === 0) {
+          showToast("Tidak ada baris valid dengan kolom Nama dan RT.", "error");
+          return;
         }
 
         if (mode === "replace") {
           progText.textContent = "Menghapus data lama...";
           if (!IS_PREVIEW) {
-            for (const oldItem of state.jamaah) {
-              await deleteDoc(doc(db, "jamaah", oldItem.id));
+            for (const old of state.jamaah) {
+              await deleteDoc(doc(db, "jamaah", old.id));
             }
           }
           state.jamaah = [];
@@ -2649,38 +2667,153 @@
 
         for (let i = 0; i < parsed.length; i++) {
           const item = parsed[i];
-          const payload = {
-            nama: item.nama,
-            rt: item.rt || "-",
-            createdAt: new Date().toISOString()
-          };
+          const payload = { nama: item.nama, rt: item.rt, createdAt: new Date().toISOString() };
           if (IS_PREVIEW) {
-            state.jamaah.push({ id: `j_imp_${Date.now()}_${i}`, ...payload });
+            state.jamaah.push({ id: "j_imp_" + Date.now() + "_" + i, ...payload });
           } else {
             const ref = await addDoc(collection(db, "jamaah"), payload);
             state.jamaah.push({ id: ref.id, ...payload });
           }
           const pct = Math.round(((i + 1) / parsed.length) * 100);
-          progBar.style.width = `${pct}%`;
-          progPct.textContent = `${pct}%`;
           progText.textContent = `Mengimpor ${i + 1} dari ${parsed.length} jamaah...`;
+          progPct.textContent = `${pct}%`;
+          progBar.style.width = `${pct}%`;
         }
 
         $("modal-import-jamaah").classList.add("hidden");
-        populateRtFilters();
         renderJamaah();
+        renderRekap();
         showToast(`Berhasil mengimpor ${parsed.length} data jamaah.`);
       } catch (err) {
-        showToast("Gagal impor Excel: " + err.message, "error");
+        console.error(err);
+        showToast("Gagal membaca atau mengimpor file Excel.", "error");
       } finally {
         submitBtn.disabled = false;
       }
     });
 
-    // ----- SUB-MENU 2: SETORAN IURAN WAJIB -----
+    // ==================== MASTER DATA: SUB-MENU 2 (SETORAN IURAN WAJIB) ====================
+    function findDuplicateIuran(jamaahId, jamaahNama, excludeId = "") {
+      const normName = (jamaahNama || "").trim().toLowerCase();
+      return state.iuranWajib.find((item) => {
+        if (excludeId && item.id === excludeId) return false;
+        if (jamaahId && item.jamaahId && item.jamaahId === jamaahId) return true;
+        if (normName && (item.jamaahNama || "").trim().toLowerCase() === normName) return true;
+        return false;
+      });
+    }
+
+    function updateIuranDuplicateWarning() {
+      const jamaahId = $("iuran-jamaah").value.trim();
+      const jamaahNama = $("iuran-jamaah-search").value.trim();
+      const excludeId = $("iuran-id").value.trim();
+      const warnBox = $("iuran-duplicate-warning");
+      const warnText = $("iuran-duplicate-warning-text");
+      const submitBtn = $("btn-submit-iuran");
+
+      if (!jamaahId && !jamaahNama) {
+        warnBox.classList.add("hidden");
+        submitBtn.disabled = false;
+        return false;
+      }
+
+      const dup = findDuplicateIuran(jamaahId, jamaahNama, excludeId);
+      if (dup) {
+        warnText.textContent = `Peringatan: "${dup.jamaahNama}" (${dup.rt || "-"}) sudah tercatat setor pada ${formatDateID(dup.tanggal)} sebesar ${formatRupiah(dup.nominal)}. Tidak dapat mengisi dua kali untuk menghindari data ganda.`;
+        warnBox.classList.remove("hidden");
+        submitBtn.disabled = true;
+        lucide.createIcons();
+        return true;
+      } else {
+        warnBox.classList.add("hidden");
+        submitBtn.disabled = false;
+        return false;
+      }
+    }
+
+    function renderIuranJamaahSuggestions(keyword = "") {
+      const box = $("iuran-jamaah-suggestions");
+      const q = keyword.trim().toLowerCase();
+      const excludeId = $("iuran-id").value.trim();
+
+      const matches = state.jamaah
+        .filter((j) => !q || (j.nama || "").toLowerCase().includes(q) || (j.rt || "").toLowerCase().includes(q))
+        .sort((a, b) => (a.nama || "").localeCompare(b.nama || "", "id"))
+        .slice(0, 15);
+
+      if (matches.length === 0) {
+        box.innerHTML = `<div class="px-3.5 py-3 text-xs text-gray-400 text-center">Jamaah tidak ditemukan di Master Data Jamaah.</div>`;
+        box.classList.remove("hidden");
+        return;
+      }
+
+      box.innerHTML = matches.map((j) => {
+        const dup = findDuplicateIuran(j.id, j.nama, excludeId);
+        return `
+          <button type="button" data-pick-jamaah="${j.id}"
+            class="w-full px-3.5 py-2.5 text-left hover:bg-emerald-50/70 transition flex items-center justify-between gap-2 ${dup ? "bg-red-50/40" : ""}">
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-semibold text-gray-900 truncate">${j.nama}</p>
+              <p class="text-[11px] text-gray-500">${j.rt || "-"}</p>
+            </div>
+            ${dup
+              ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold shrink-0">Sudah Setor</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-semibold shrink-0">${j.rt || "-"}</span>`
+            }
+          </button>
+        `;
+      }).join("");
+
+      box.querySelectorAll("[data-pick-jamaah]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const picked = state.jamaah.find((x) => x.id === btn.dataset.pickJamaah);
+          if (!picked) return;
+          $("iuran-jamaah").value = picked.id;
+          $("iuran-jamaah-search").value = picked.nama;
+          $("iuran-rt").value = picked.rt || "";
+          $("iuran-jamaah-clear").classList.remove("hidden");
+          box.classList.add("hidden");
+          updateIuranDuplicateWarning();
+        });
+      });
+
+      box.classList.remove("hidden");
+    }
+
+    $("iuran-jamaah-search").addEventListener("focus", () => {
+      renderIuranJamaahSuggestions($("iuran-jamaah-search").value);
+    });
+
+    $("iuran-jamaah-search").addEventListener("input", () => {
+      const val = $("iuran-jamaah-search").value;
+      $("iuran-jamaah").value = "";
+      $("iuran-rt").value = "";
+      $("iuran-jamaah-clear").classList.toggle("hidden", !val.trim());
+      renderIuranJamaahSuggestions(val);
+      updateIuranDuplicateWarning();
+    });
+
+    $("iuran-jamaah-clear").addEventListener("click", () => {
+      $("iuran-jamaah").value = "";
+      $("iuran-jamaah-search").value = "";
+      $("iuran-rt").value = "";
+      $("iuran-jamaah-clear").classList.add("hidden");
+      $("iuran-jamaah-suggestions").classList.add("hidden");
+      updateIuranDuplicateWarning();
+      $("iuran-jamaah-search").focus();
+    });
+
+    document.addEventListener("click", (e) => {
+      const combobox = $("iuran-jamaah-combobox");
+      if (combobox && !combobox.contains(e.target)) {
+        $("iuran-jamaah-suggestions")?.classList.add("hidden");
+      }
+    });
+
+    // Pastikan kategori "Iuran Wajib" (masuk) tersedia
     async function ensureIuranCategory() {
       let cat = state.categories.find(
-        c => c.tipe === "masuk" && (c.nama || "").trim().toLowerCase() === "iuran wajib"
+        (c) => c.tipe === "masuk" && (c.nama || "").trim().toLowerCase() === "iuran wajib"
       );
       if (cat) return cat;
 
@@ -2692,201 +2825,75 @@
       };
       if (IS_PREVIEW) {
         cat = { id: "c_iuran_" + Date.now(), ...payload };
+        state.categories.push(cat);
       } else {
         const ref = await addDoc(collection(db, "categories"), payload);
         cat = { id: ref.id, ...payload };
+        state.categories.push(cat);
       }
-      state.categories.push(cat);
-      populateTxCategoryFilter();
       return cat;
     }
 
-    async function syncRekapIuranPerRtToKas() {
+    // Sinkronkan Rekap Setoran Iuran Wajib per RT -> Transaksi Kas (Pemasukan - Iuran Wajib)
+    async function syncIuranRekapToTransactions(affectedRTs = []) {
       const cat = await ensureIuranCategory();
+      const rtSet = new Set(affectedRTs.filter(Boolean).map((r) => r.trim()));
+      state.iuranWajib.forEach((i) => { if (i.rt) rtSet.add(i.rt.trim()); });
+      state.transactions
+        .filter((t) => t.sourceType === "rekap_iuran_rt" && t.sourceRt)
+        .forEach((t) => rtSet.add(t.sourceRt.trim()));
 
-      // Kelompokkan seluruh setoran iuran wajib berdasarkan RT
-      const byRt = {};
-      state.iuranWajib.forEach(item => {
-        const rtKey = (item.rt || "Tanpa RT").trim() || "Tanpa RT";
-        if (!byRt[rtKey]) {
-          byRt[rtKey] = {
-            rt: rtKey,
-            total: 0,
-            count: 0,
-            latestDate: item.tanggal || new Date().toISOString().slice(0, 10),
-            latestPj: item.penanggungJawab || "Bendahara DKM"
-          };
-        }
-        byRt[rtKey].total += Number(item.nominal) || 0;
-        byRt[rtKey].count += 1;
-        if ((item.tanggal || "") >= byRt[rtKey].latestDate) {
-          byRt[rtKey].latestDate = item.tanggal || byRt[rtKey].latestDate;
-          if (item.penanggungJawab) byRt[rtKey].latestPj = item.penanggungJawab;
-        }
-      });
-
-      const existingRekapTx = state.transactions.filter(t => t.sourceType === "rekap_iuran_rt");
-      const allRtKeys = new Set([
-        ...Object.keys(byRt),
-        ...existingRekapTx.map(t => (t.sourceRt || "").trim()).filter(Boolean)
-      ]);
-
-      for (const rtKey of allRtKeys) {
-        const grp = byRt[rtKey];
+      for (const rt of rtSet) {
+        const items = state.iuranWajib.filter((i) => (i.rt || "").trim() === rt);
         const existingTx = state.transactions.find(
-          t => t.sourceType === "rekap_iuran_rt" && (t.sourceRt || "").trim() === rtKey
+          (t) => t.sourceType === "rekap_iuran_rt" && (t.sourceRt || "").trim() === rt
         );
 
-        if (grp && grp.total > 0) {
-          const payload = {
-            tanggal: grp.latestDate,
-            tipe: "masuk",
-            kategoriId: cat.id,
-            kategoriNama: cat.nama,
-            nominal: grp.total,
-            keterangan: `Rekap Setoran Iuran Wajib ${rtKey} (${grp.count} jamaah)`,
-            penanggungJawab: grp.latestPj,
-            sourceType: "rekap_iuran_rt",
-            sourceRt: rtKey
-          };
-
+        if (items.length === 0) {
           if (existingTx) {
-            if (!IS_PREVIEW) await updateDoc(doc(db, "transactions", existingTx.id), payload);
-            Object.assign(existingTx, payload);
-          } else {
-            payload.createdAt = new Date().toISOString();
-            payload.createdBy = state.currentUser?.email || state.currentUser?.username || "admin";
-            if (IS_PREVIEW) {
-              state.transactions.push({ id: `t_iuran_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, ...payload });
-            } else {
-              const ref = await addDoc(collection(db, "transactions"), payload);
-              state.transactions.push({ id: ref.id, ...payload });
-            }
+            if (!IS_PREVIEW) await deleteDoc(doc(db, "transactions", existingTx.id));
+            state.transactions = state.transactions.filter((t) => t.id !== existingTx.id);
           }
-        } else if (existingTx) {
-          if (!IS_PREVIEW) await deleteDoc(doc(db, "transactions", existingTx.id));
-          state.transactions = state.transactions.filter(t => t.id !== existingTx.id);
+          continue;
+        }
+
+        const totalNominal = items.reduce((sum, i) => sum + (Number(i.nominal) || 0), 0);
+        const latestDate = items
+          .map((i) => i.tanggal || "")
+          .filter(Boolean)
+          .sort()
+          .pop() || new Date().toISOString().slice(0, 10);
+        const latestPJ = items[items.length - 1]?.penanggungJawab || state.currentUser?.nama || "Bendahara DKM";
+
+        const txPayload = {
+          tanggal: latestDate,
+          tipe: "masuk",
+          kategoriId: cat.id,
+          kategoriNama: cat.nama,
+          nominal: totalNominal,
+          keterangan: `Rekap Setoran Iuran Wajib ${rt} (${items.length} jamaah)`,
+          penanggungJawab: latestPJ,
+          sourceType: "rekap_iuran_rt",
+          sourceRt: rt,
+          updatedAt: new Date().toISOString()
+        };
+
+        if (existingTx) {
+          if (!IS_PREVIEW) await updateDoc(doc(db, "transactions", existingTx.id), txPayload);
+          const idx = state.transactions.findIndex((t) => t.id === existingTx.id);
+          if (idx > -1) state.transactions[idx] = { ...state.transactions[idx], ...txPayload };
+        } else {
+          txPayload.createdAt = new Date().toISOString();
+          txPayload.createdBy = state.currentUser?.email || state.currentUser?.username || "admin";
+          if (IS_PREVIEW) {
+            state.transactions.push({ id: "t_iuran_" + rt.replace(/\s+/g, "_").toLowerCase() + "_" + Date.now(), ...txPayload });
+          } else {
+            const ref = await addDoc(collection(db, "transactions"), txPayload);
+            state.transactions.push({ id: ref.id, ...txPayload });
+          }
         }
       }
     }
-
-    function findDuplicateIuran(jamaahId, jamaahNama, excludeIuranId = "") {
-      const normName = (jamaahNama || "").trim().toLowerCase();
-      return state.iuranWajib.find(item => {
-        if (excludeIuranId && item.id === excludeIuranId) return false;
-        if (jamaahId && item.jamaahId && item.jamaahId === jamaahId) return true;
-        if (normName && (item.jamaahNama || "").trim().toLowerCase() === normName) return true;
-        return false;
-      }) || null;
-    }
-
-    function checkAndShowDuplicateWarning(jamaahId, jamaahNama) {
-      const excludeId = $("iuran-id").value.trim();
-      const dup = findDuplicateIuran(jamaahId, jamaahNama, excludeId);
-      const warnBox = $("iuran-duplicate-warning");
-      const warnText = $("iuran-duplicate-warning-text");
-      const submitBtn = $("btn-submit-iuran");
-
-      if (dup) {
-        warnText.textContent = `Peringatan data ganda: "${dup.jamaahNama}" sudah pernah tercatat menyetor pada ${formatDateID(dup.tanggal)} sebesar ${formatRupiah(dup.nominal)}. Tidak dapat mengisi untuk kedua kalinya.`;
-        warnBox.classList.remove("hidden");
-        submitBtn.disabled = true;
-        lucide.createIcons();
-        return dup;
-      } else {
-        warnBox.classList.add("hidden");
-        submitBtn.disabled = false;
-        return null;
-      }
-    }
-
-    function renderIuranJamaahSuggestions(queryStr = "") {
-      const box = $("iuran-jamaah-suggestions");
-      const q = (queryStr || "").trim().toLowerCase();
-      const excludeId = $("iuran-id").value.trim();
-
-      const matches = state.jamaah
-        .filter(j => !q || (j.nama || "").toLowerCase().includes(q) || (j.rt || "").toLowerCase().includes(q))
-        .sort((a, b) => (a.nama || "").localeCompare(b.nama || "", "id"))
-        .slice(0, 30);
-
-      if (!matches.length) {
-        box.innerHTML = `<div class="px-3.5 py-3 text-xs text-gray-400 text-center">Nama jamaah tidak ditemukan di Master Data Jamaah.</div>`;
-        box.classList.remove("hidden");
-        return;
-      }
-
-      box.innerHTML = matches.map(j => {
-        const dup = findDuplicateIuran(j.id, j.nama, excludeId);
-        return `
-          <button type="button" data-pick-jamaah="${j.id}"
-            class="w-full px-3.5 py-2.5 text-left hover:bg-emerald-50/70 transition flex items-center justify-between gap-2 ${dup ? "bg-red-50/40" : ""}">
-            <div class="min-w-0">
-              <p class="text-xs sm:text-sm font-semibold text-gray-900 truncate">${escapeHtml(j.nama)}</p>
-              <span class="text-[11px] text-sky-700 font-medium">${escapeHtml(j.rt || "-")}</span>
-            </div>
-            ${dup
-              ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold shrink-0">Sudah Setor</span>`
-              : `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">Pilih</span>`
-            }
-          </button>
-        `;
-      }).join("");
-
-      box.querySelectorAll("[data-pick-jamaah]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const picked = state.jamaah.find(x => x.id === btn.dataset.pickJamaah);
-          if (!picked) return;
-          $("iuran-jamaah").value = picked.id;
-          $("iuran-jamaah-search").value = picked.nama;
-          $("iuran-rt").value = picked.rt || "-";
-          $("iuran-jamaah-clear").classList.remove("hidden");
-          box.classList.add("hidden");
-          checkAndShowDuplicateWarning(picked.id, picked.nama);
-        });
-      });
-
-      box.classList.remove("hidden");
-    }
-
-    $("iuran-jamaah-search").addEventListener("input", (e) => {
-      const val = e.target.value;
-      $("iuran-jamaah-clear").classList.toggle("hidden", !val.trim());
-
-      const exact = state.jamaah.find(j => (j.nama || "").trim().toLowerCase() === val.trim().toLowerCase());
-      if (exact) {
-        $("iuran-jamaah").value = exact.id;
-        $("iuran-rt").value = exact.rt || "-";
-        checkAndShowDuplicateWarning(exact.id, exact.nama);
-      } else {
-        $("iuran-jamaah").value = "";
-        $("iuran-rt").value = "";
-        checkAndShowDuplicateWarning("", val);
-      }
-      renderIuranJamaahSuggestions(val);
-    });
-
-    $("iuran-jamaah-search").addEventListener("focus", () => {
-      renderIuranJamaahSuggestions($("iuran-jamaah-search").value);
-    });
-
-    $("iuran-jamaah-clear").addEventListener("click", () => {
-      $("iuran-jamaah").value = "";
-      $("iuran-jamaah-search").value = "";
-      $("iuran-rt").value = "";
-      $("iuran-jamaah-clear").classList.add("hidden");
-      $("iuran-jamaah-suggestions").classList.add("hidden");
-      $("iuran-duplicate-warning").classList.add("hidden");
-      $("btn-submit-iuran").disabled = false;
-      $("iuran-jamaah-search").focus();
-    });
-
-    document.addEventListener("click", (e) => {
-      const combo = $("iuran-jamaah-combobox");
-      if (combo && !combo.contains(e.target)) {
-        $("iuran-jamaah-suggestions").classList.add("hidden");
-      }
-    });
 
     function getFilteredIuran() {
       const q = ($("iuran-filter-search").value || "").trim().toLowerCase();
@@ -2894,161 +2901,140 @@
       const m = $("iuran-filter-month").value;
       const y = $("iuran-filter-year").value;
 
-      return state.iuranWajib
-        .filter(item => {
+      return [...state.iuranWajib]
+        .filter((i) => {
           const matchQ = !q ||
-            (item.jamaahNama || "").toLowerCase().includes(q) ||
-            (item.keterangan || "").toLowerCase().includes(q) ||
-            (item.penanggungJawab || "").toLowerCase().includes(q) ||
-            (item.rt || "").toLowerCase().includes(q);
-          const matchRt = !rt || (item.rt || "").trim() === rt;
-          const tYear = (item.tanggal || "").slice(0, 4);
-          const tMonth = (item.tanggal || "").slice(5, 7);
-          const matchY = !y || tYear === y;
-          const matchM = !m || tMonth === m;
-          return matchQ && matchRt && matchY && matchM;
+            (i.jamaahNama || "").toLowerCase().includes(q) ||
+            (i.rt || "").toLowerCase().includes(q) ||
+            (i.keterangan || "").toLowerCase().includes(q) ||
+            (i.penanggungJawab || "").toLowerCase().includes(q);
+          const matchRT = !rt || (i.rt || "").trim() === rt;
+          const [iy, im] = (i.tanggal || "").split("-");
+          const matchM = !m || im === m;
+          const matchY = !y || iy === y;
+          return matchQ && matchRT && matchM && matchY;
         })
-        .sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || ""));
-    }
-
-    function renderIuranRekapPerRt(filteredList) {
-      const wrap = $("iuran-rekap-rt-list");
-      const map = {};
-      filteredList.forEach(item => {
-        const rt = (item.rt || "Tanpa RT").trim() || "Tanpa RT";
-        if (!map[rt]) map[rt] = { count: 0, total: 0 };
-        map[rt].count += 1;
-        map[rt].total += Number(item.nominal) || 0;
-      });
-      const entries = Object.entries(map).sort((a, b) => a[0].localeCompare(b[0], "id", { numeric: true }));
-
-      if (!entries.length) {
-        wrap.innerHTML = `<div class="col-span-full text-xs text-slate-400 italic py-1">Belum ada rekap setoran iuran wajib untuk filter ini.</div>`;
-        return;
-      }
-
-      wrap.innerHTML = entries.map(([rt, info]) => `
-        <div class="p-3 rounded-xl bg-tintSage/70 border border-emerald-200/70 flex items-center justify-between gap-2">
-          <div>
-            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200/70">${escapeHtml(rt)}</span>
-            <p class="text-[11px] text-slate-500 mt-1">${info.count} jamaah setor</p>
-          </div>
-          <p class="text-sm font-bold text-emerald-800 tabular-nums">${formatRupiah(info.total)}</p>
-        </div>
-      `).join("");
+        .sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
     }
 
     function renderIuran() {
+      syncRTFilterOptions("iuran-filter-rt");
+      const q = ($("iuran-filter-search").value || "").trim();
+      $("iuran-search-clear").classList.toggle("hidden", !q);
+
       const filtered = getFilteredIuran();
-      const totalNominal = filtered.reduce((s, x) => s + (Number(x.nominal) || 0), 0);
+      const totalNominal = filtered.reduce((sum, i) => sum + (Number(i.nominal) || 0), 0);
 
       $("master-iuran-tab-count").textContent = state.iuranWajib.length;
       $("iuran-total-count").textContent = state.iuranWajib.length;
       $("iuran-shown-count").textContent = filtered.length;
       $("iuran-total-nominal").textContent = formatRupiah(totalNominal);
 
-      renderIuranRekapPerRt(filtered);
+      // Rekap per RT Card
+      const rtMap = {};
+      state.iuranWajib.forEach((i) => {
+        const key = (i.rt || "Tanpa RT").trim();
+        if (!rtMap[key]) rtMap[key] = { count: 0, total: 0 };
+        rtMap[key].count++;
+        rtMap[key].total += Number(i.nominal) || 0;
+      });
+      const rtEntries = Object.entries(rtMap).sort((a, b) => a[0].localeCompare(b[0], "id", { numeric: true }));
+      const rekapList = $("iuran-rekap-rt-list");
+      if (rtEntries.length === 0) {
+        rekapList.innerHTML = `<p class="text-xs text-slate-400 col-span-full">Belum ada setoran iuran wajib yang tercatat.</p>`;
+      } else {
+        rekapList.innerHTML = rtEntries.map(([rt, info]) => `
+          <div class="p-3 rounded-xl bg-tintSage border border-emerald-200/70 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-slate-900">${rt}</p>
+              <p class="text-[11px] text-slate-500">${info.count} jamaah setor</p>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-emerald-700 tabular-nums">${formatRupiah(info.total)}</p>
+          </div>
+        `).join("");
+      }
 
+      // Tabel Setoran
       const tbody = $("iuran-table-tbody");
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="${isAdmin() ? 7 : 6}" class="px-5 py-10 text-center text-xs text-slate-400">Belum ada data setoran iuran wajib.</td></tr>`;
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${isAdmin() ? 7 : 6}" class="px-5 py-10 text-center text-slate-400 text-xs">Belum ada data setoran iuran wajib.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map((item, idx) => `
+      tbody.innerHTML = filtered.map((i, idx) => `
         <tr class="hover:bg-slate-50/80 transition">
-          <td class="px-4 py-3.5 text-slate-500 font-medium tabular-nums">${idx + 1}</td>
-          <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">${formatDateID(item.tanggal)}</td>
-          <td class="px-4 py-3.5 font-bold text-slate-900">${escapeHtml(item.jamaahNama || "-")}</td>
-          <td class="px-4 py-3.5 whitespace-nowrap">
+          <td class="px-4 py-3.5 text-xs font-semibold text-slate-500 tabular-nums">${idx + 1}</td>
+          <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">${formatDateID(i.tanggal)}</td>
+          <td class="px-4 py-3.5 font-semibold text-slate-900">${i.jamaahNama || "-"}</td>
+          <td class="px-4 py-3.5">
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/70">
-              ${escapeHtml(item.rt || "-")}
+              ${i.rt || "-"}
             </span>
           </td>
           <td class="px-4 py-3.5">
-            <p class="text-slate-800 text-xs sm:text-sm">${escapeHtml(item.keterangan || "-")}</p>
-            <p class="text-[11px] text-slate-400">PJ: ${escapeHtml(item.penanggungJawab || "-")}</p>
+            <p class="text-xs sm:text-sm text-slate-800">${i.keterangan || "-"}</p>
+            <p class="text-[11px] text-slate-400">PJ: ${i.penanggungJawab || "-"}</p>
           </td>
-          <td class="px-4 py-3.5 text-right font-bold text-emerald-700 tabular-nums whitespace-nowrap">
-            ${formatRupiah(item.nominal)}
-          </td>
+          <td class="px-4 py-3.5 text-right font-bold text-emerald-700 tabular-nums whitespace-nowrap">${formatRupiah(i.nominal)}</td>
           ${isAdmin() ? `
-          <td class="px-4 py-3.5 text-right whitespace-nowrap">
-            <div class="inline-flex items-center gap-1.5">
-              <button data-edit-iuran="${item.id}" title="Edit Setoran"
-                class="p-2 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 transition">
-                <i data-lucide="pencil" class="w-4 h-4"></i>
-              </button>
-              <button data-del-iuran="${item.id}" title="Hapus Setoran"
-                class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </td>` : ""}
+            <td class="px-4 py-3.5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button data-edit-iuran="${i.id}" title="Edit Setoran"
+                  class="p-2 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button data-del-iuran="${i.id}" title="Hapus Setoran"
+                  class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+          ` : ""}
         </tr>
       `).join("");
 
-      tbody.querySelectorAll("[data-edit-iuran]").forEach(btn => {
+      tbody.querySelectorAll("[data-edit-iuran]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const item = state.iuranWajib.find(x => x.id === btn.dataset.editIuran);
+          const item = state.iuranWajib.find((x) => x.id === btn.dataset.editIuran);
           if (item) openIuranModal(item);
         });
       });
-
-      tbody.querySelectorAll("[data-del-iuran]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const item = state.iuranWajib.find(x => x.id === btn.dataset.delIuran);
-          if (!item) return;
-          openConfirm(`Hapus setoran iuran wajib "${item.jamaahNama}" (${formatRupiah(item.nominal)})?`, async () => {
-            try {
-              if (!IS_PREVIEW) await deleteDoc(doc(db, "iuran_wajib", item.id));
-              state.iuranWajib = state.iuranWajib.filter(x => x.id !== item.id);
-              await syncRekapIuranPerRtToKas();
-              renderAll();
-              showToast("Setoran dihapus & rekap Kas per RT diperbarui.");
-            } catch (err) {
-              showToast("Gagal menghapus setoran: " + err.message, "error");
-            }
-          });
-        });
+      tbody.querySelectorAll("[data-del-iuran]").forEach((btn) => {
+        btn.addEventListener("click", () => deleteIuran(btn.dataset.delIuran));
       });
-
       lucide.createIcons();
     }
 
-    $("iuran-filter-search").addEventListener("input", () => {
-      $("iuran-search-clear").classList.toggle("hidden", !$("iuran-filter-search").value.trim());
-      renderIuran();
-    });
-    $("iuran-search-clear").addEventListener("click", () => {
-      $("iuran-filter-search").value = "";
-      $("iuran-search-clear").classList.add("hidden");
-      renderIuran();
-    });
+    $("iuran-filter-search").addEventListener("input", renderIuran);
     $("iuran-filter-rt").addEventListener("change", renderIuran);
     $("iuran-filter-month").addEventListener("change", renderIuran);
     $("iuran-filter-year").addEventListener("change", renderIuran);
     $("iuran-search-btn").addEventListener("click", renderIuran);
+    $("iuran-search-clear").addEventListener("click", () => {
+      $("iuran-filter-search").value = "";
+      renderIuran();
+    });
 
     function openIuranModal(item = null) {
-      $("modal-iuran-title").textContent = item ? "Edit Setoran Iuran Wajib" : "Catat Setoran Iuran Wajib";
-      $("iuran-id").value = item?.id || "";
-      $("iuran-jamaah").value = item?.jamaahId || "";
-      $("iuran-jamaah-search").value = item?.jamaahNama || "";
-      $("iuran-rt").value = item?.rt || "";
-      $("iuran-tanggal").value = item?.tanggal || new Date().toISOString().slice(0, 10);
-      $("iuran-nominal").value = item?.nominal || "";
-      $("iuran-keterangan").value = item?.keterangan || "";
-      $("iuran-pj").value = item?.penanggungJawab || state.currentUser?.nama || "Bendahara DKM";
-      $("iuran-jamaah-clear").classList.toggle("hidden", !(item?.jamaahNama));
+      if (!isAdmin()) return;
+      const today = new Date().toISOString().slice(0, 10);
+      $("iuran-id").value = item ? item.id : "";
+      $("iuran-jamaah").value = item ? (item.jamaahId || "") : "";
+      $("iuran-jamaah-search").value = item ? (item.jamaahNama || "") : "";
+      $("iuran-jamaah-clear").classList.toggle("hidden", !item);
       $("iuran-jamaah-suggestions").classList.add("hidden");
-      $("iuran-duplicate-warning").classList.add("hidden");
-      $("btn-submit-iuran").disabled = false;
+      $("iuran-rt").value = item ? (item.rt || "") : "";
+      $("iuran-tanggal").value = item ? (item.tanggal || today) : today;
+      $("iuran-nominal").value = item ? (item.nominal || "") : "";
+      $("iuran-keterangan").value = item ? (item.keterangan || "") : "";
+      $("iuran-pj").value = item ? (item.penanggungJawab || "") : (state.currentUser?.nama || "Bendahara DKM");
+      $("modal-iuran-title").textContent = item ? "Edit Setoran Iuran Wajib" : "Catat Setoran Iuran Wajib";
+      updateIuranDuplicateWarning();
       $("modal-iuran").classList.remove("hidden");
       lucide.createIcons();
     }
 
-    $("btn-add-iuran").addEventListener("click", () => openIuranModal(null));
+    $("btn-add-iuran").addEventListener("click", () => openIuranModal());
 
     $("iuran-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -3056,33 +3042,38 @@
 
       const id = $("iuran-id").value.trim();
       let jamaahId = $("iuran-jamaah").value.trim();
-      const jamaahInputName = $("iuran-jamaah-search").value.trim();
+      let jamaahNama = $("iuran-jamaah-search").value.trim();
+      let rt = $("iuran-rt").value.trim();
 
-      const matchedJamaah = jamaahId
-        ? state.jamaah.find(j => j.id === jamaahId)
-        : state.jamaah.find(j => (j.nama || "").trim().toLowerCase() === jamaahInputName.toLowerCase());
+      if (!jamaahId && jamaahNama) {
+        const matched = state.jamaah.find((j) => (j.nama || "").trim().toLowerCase() === jamaahNama.toLowerCase());
+        if (matched) {
+          jamaahId = matched.id;
+          jamaahNama = matched.nama;
+          rt = matched.rt;
+        }
+      }
 
-      if (!matchedJamaah) {
-        showToast("Pilih Nama Jamaah yang terdaftar dari daftar pencarian.", "error");
-        $("iuran-jamaah-search").focus();
+      if (!jamaahId || !jamaahNama) {
+        showToast("Pilih Nama Jamaah dari daftar Master Data Jamaah.", "error");
         return;
       }
 
-      jamaahId = matchedJamaah.id;
-      const dup = checkAndShowDuplicateWarning(jamaahId, matchedJamaah.nama);
-      if (dup) {
-        showToast(`Data ganda terdeteksi: ${matchedJamaah.nama} sudah pernah menyetor.`, "error");
+      if (updateIuranDuplicateWarning()) {
+        showToast("Data jamaah ini sudah pernah tercatat. Tidak dapat mengisi ganda.", "error");
         return;
       }
 
+      const oldItem = id ? state.iuranWajib.find((x) => x.id === id) : null;
       const payload = {
         tanggal: $("iuran-tanggal").value,
         jamaahId,
-        jamaahNama: matchedJamaah.nama,
-        rt: matchedJamaah.rt || "-",
+        jamaahNama,
+        rt,
         nominal: Number($("iuran-nominal").value) || 0,
         keterangan: $("iuran-keterangan").value.trim(),
-        penanggungJawab: $("iuran-pj").value.trim()
+        penanggungJawab: $("iuran-pj").value.trim(),
+        updatedAt: new Date().toISOString()
       };
 
       if (payload.nominal <= 0) {
@@ -3091,50 +3082,81 @@
       }
 
       try {
-        if (id) {
-          if (!IS_PREVIEW) await updateDoc(doc(db, "iuran_wajib", id), payload);
-          const idx = state.iuranWajib.findIndex(x => x.id === id);
-          if (idx > -1) state.iuranWajib[idx] = { ...state.iuranWajib[idx], ...payload };
-          showToast("Setoran diperbarui & rekap Kas per RT tersinkron.");
-        } else {
-          payload.createdAt = new Date().toISOString();
-          payload.createdBy = state.currentUser?.email || state.currentUser?.username || "admin";
-          if (IS_PREVIEW) {
-            state.iuranWajib.push({ id: "iw_" + Date.now(), ...payload });
+        if (IS_PREVIEW) {
+          if (id) {
+            const idx = state.iuranWajib.findIndex((i) => i.id === id);
+            if (idx > -1) state.iuranWajib[idx] = { ...state.iuranWajib[idx], ...payload };
           } else {
+            state.iuranWajib.push({
+              id: "iw_" + Date.now(),
+              ...payload,
+              createdAt: new Date().toISOString(),
+              createdBy: state.currentUser?.email || "admin"
+            });
+          }
+        } else {
+          if (id) {
+            await updateDoc(doc(db, "iuran_wajib", id), payload);
+            const idx = state.iuranWajib.findIndex((i) => i.id === id);
+            if (idx > -1) state.iuranWajib[idx] = { ...state.iuranWajib[idx], ...payload };
+          } else {
+            payload.createdAt = new Date().toISOString();
+            payload.createdBy = state.currentUser?.email || "admin";
             const ref = await addDoc(collection(db, "iuran_wajib"), payload);
             state.iuranWajib.push({ id: ref.id, ...payload });
           }
-          showToast("Setoran dicatat & rekap Kas per RT tersinkron.");
         }
 
-        await syncRekapIuranPerRtToKas();
+        await syncIuranRekapToTransactions([oldItem?.rt, rt]);
         $("modal-iuran").classList.add("hidden");
-        renderAll();
+        renderIuran();
+        renderRekap();
+        renderTransactions();
+        renderDashboard();
+        renderReport();
+        showToast(id ? "Setoran diperbarui & rekap kas tersinkron." : "Setoran dicatat & rekap kas tersinkron.");
       } catch (err) {
-        showToast("Gagal menyimpan setoran: " + err.message, "error");
+        console.error(err);
+        showToast("Gagal menyimpan setoran iuran wajib.", "error");
       }
     });
 
+    function deleteIuran(id) {
+      const item = state.iuranWajib.find((i) => i.id === id);
+      if (!item) return;
+      openConfirm(`Hapus setoran atas nama "${item.jamaahNama}" (${formatRupiah(item.nominal)})?`, async () => {
+        try {
+          if (!IS_PREVIEW) await deleteDoc(doc(db, "iuran_wajib", id));
+          state.iuranWajib = state.iuranWajib.filter((i) => i.id !== id);
+          await syncIuranRekapToTransactions([item.rt]);
+          renderIuran();
+          renderRekap();
+          renderTransactions();
+          renderDashboard();
+          renderReport();
+          showToast("Setoran dihapus & rekap kas diperbarui.");
+        } catch (err) {
+          console.error(err);
+          showToast("Gagal menghapus setoran.", "error");
+        }
+      });
+    }
+
     // Export Excel Setoran Iuran Wajib
     $("btn-export-iuran").addEventListener("click", () => {
-      if (typeof XLSX === "undefined") {
-        showToast("Pustaka Excel belum siap.", "error");
-        return;
-      }
       const list = getFilteredIuran();
-      if (!list.length) {
+      if (list.length === 0) {
         showToast("Tidak ada data setoran untuk diekspor.", "info");
         return;
       }
-      const rows = list.map((item, idx) => ({
+      const rows = list.map((i, idx) => ({
         No: idx + 1,
-        Tanggal: item.tanggal || "",
-        "Nama Jamaah": item.jamaahNama || "",
-        RT: item.rt || "",
-        Nominal: Number(item.nominal) || 0,
-        Keterangan: item.keterangan || "",
-        "Penanggung Jawab": item.penanggungJawab || ""
+        Tanggal: i.tanggal,
+        "Nama Jamaah": i.jamaahNama,
+        RT: i.rt,
+        Keterangan: i.keterangan,
+        "Penanggung Jawab": i.penanggungJawab,
+        Nominal: Number(i.nominal) || 0
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
@@ -3145,383 +3167,294 @@
 
     // Unduh PDF Setoran Iuran Wajib
     $("btn-download-pdf-iuran").addEventListener("click", () => {
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        showToast("Pustaka PDF belum siap.", "error");
-        return;
-      }
       const list = getFilteredIuran();
-      if (!list.length) {
-        showToast("Tidak ada data setoran untuk diunduh sebagai PDF.", "info");
+      if (list.length === 0) {
+        showToast("Tidak ada data setoran untuk diunduh.", "info");
         return;
       }
-
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const total = list.reduce((s, x) => s + (Number(x.nominal) || 0), 0);
+      const total = list.reduce((sum, i) => sum + (Number(i.nominal) || 0), 0);
 
-      pdf.setFontSize(13);
-      pdf.setFont(undefined, "bold");
-      pdf.text(state.profile.namaMasjid || "KAS Masjid", 14, 15);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(14);
+      pdf.text(state.profile.namaMasjid || "KAS Masjid", 14, 16);
+      pdf.setFont("helvetica", "normal");
       pdf.setFontSize(10);
-      pdf.setFont(undefined, "normal");
-      pdf.text("Laporan Setoran Iuran Wajib Jamaah", 14, 21);
+      pdf.text("Laporan Setoran Iuran Wajib Jamaah", 14, 22);
+      pdf.setFontSize(9);
+      pdf.text(`Dicetak: ${formatDateID(new Date().toISOString().slice(0, 10))}  |  Total: ${formatRupiah(total)}`, 14, 27);
 
       pdf.autoTable({
-        startY: 26,
+        startY: 32,
         head: [["No", "Tanggal", "Nama Jamaah", "RT", "Keterangan", "Nominal"]],
-        body: list.map((item, idx) => [
+        body: list.map((i, idx) => [
           idx + 1,
-          formatDateID(item.tanggal),
-          item.jamaahNama || "-",
-          item.rt || "-",
-          item.keterangan || "-",
-          formatRupiah(item.nominal)
+          formatDateID(i.tanggal),
+          i.jamaahNama || "-",
+          i.rt || "-",
+          i.keterangan || "-",
+          formatRupiah(i.nominal)
         ]),
         foot: [["", "", "", "", "TOTAL SETORAN", formatRupiah(total)]],
-        theme: "grid",
         styles: { fontSize: 8.5, cellPadding: 2.5 },
         headStyles: { fillColor: [11, 26, 22], textColor: [255, 255, 255] },
-        footStyles: { fillColor: [243, 244, 246], textColor: [17, 24, 39], fontStyle: "bold" },
-        columnStyles: {
-          0: { halign: "center", cellWidth: 10 },
-          5: { halign: "right" }
-        }
+        footStyles: { fillColor: [243, 246, 244], textColor: [15, 81, 50], fontStyle: "bold" },
+        columnStyles: { 5: { halign: "right" } }
       });
 
       pdf.save(`Setoran_Iuran_Wajib_${new Date().toISOString().slice(0, 10)}.pdf`);
-      showToast("PDF Setoran Iuran Wajib berhasil diunduh.");
+      showToast("File PDF Setoran Iuran Wajib berhasil diunduh.");
     });
 
-    // ----- SUB-MENU 3: REKAP PEMBAYARAN IURAN WAJIB -----
+    // ==================== MASTER DATA: SUB-MENU 3 (REKAP IURAN JAMAAH) ====================
     function getRekapData() {
       const q = ($("rekap-filter-search").value || "").trim().toLowerCase();
       const rt = $("rekap-filter-rt").value;
-      const statusFilter = $("rekap-filter-status").value;
+      const status = $("rekap-filter-status").value;
       const m = $("rekap-filter-month").value;
       const y = $("rekap-filter-year").value;
 
-      // Filter setoran berdasarkan periode (bulan/tahun) yang dipilih
-      const periodIuran = state.iuranWajib.filter(item => {
-        const tYear = (item.tanggal || "").slice(0, 4);
-        const tMonth = (item.tanggal || "").slice(5, 7);
-        const matchY = !y || tYear === y;
-        const matchM = !m || tMonth === m;
-        return matchY && matchM;
+      const iuranPeriod = state.iuranWajib.filter((i) => {
+        const [iy, im] = (i.tanggal || "").split("-");
+        const matchM = !m || im === m;
+        const matchY = !y || iy === y;
+        return matchM && matchY;
       });
 
-      // Petakan seluruh jamaah dari Master Data Jamaah dengan status bayarnya
-      const allRows = state.jamaah
-        .map(j => {
-          const normName = (j.nama || "").trim().toLowerCase();
-          const matchedPayments = periodIuran.filter(p =>
-            (p.jamaahId && p.jamaahId === j.id) ||
-            (normName && (p.jamaahNama || "").trim().toLowerCase() === normName)
+      const base = [...state.jamaah]
+        .sort((a, b) => (a.rt || "").localeCompare(b.rt || "", "id", { numeric: true }) || (a.nama || "").localeCompare(b.nama || "", "id"))
+        .map((j) => {
+          const found = iuranPeriod.find(
+            (i) => i.jamaahId === j.id || (i.jamaahNama || "").trim().toLowerCase() === (j.nama || "").trim().toLowerCase()
           );
-          const sudahBayar = matchedPayments.length > 0;
-          const totalNominal = matchedPayments.reduce((s, p) => s + (Number(p.nominal) || 0), 0);
-          const latestDate = sudahBayar
-            ? matchedPayments.map(p => p.tanggal || "").sort().pop()
-            : "";
-
           return {
             id: j.id,
-            nama: j.nama || "-",
-            rt: j.rt || "-",
-            sudahBayar,
-            status: sudahBayar ? "sudah" : "belum",
-            tanggalBayar: latestDate,
-            nominal: totalNominal
+            nama: j.nama,
+            rt: j.rt,
+            sudahBayar: Boolean(found),
+            tanggalBayar: found ? found.tanggal : "",
+            nominal: found ? Number(found.nominal) || 0 : 0
           };
-        })
-        .sort((a, b) => {
-          const rtCmp = (a.rt || "").localeCompare(b.rt || "", "id", { numeric: true });
-          if (rtCmp !== 0) return rtCmp;
-          return (a.nama || "").localeCompare(b.nama || "", "id");
         });
 
-      // Terapkan filter pencarian & RT untuk ringkasan statistik
-      const baseFiltered = allRows.filter(row => {
-        const matchQ = !q ||
-          row.nama.toLowerCase().includes(q) ||
-          row.rt.toLowerCase().includes(q);
-        const matchRt = !rt || row.rt.trim() === rt;
-        return matchQ && matchRt;
+      return base.filter((row) => {
+        const matchQ = !q || (row.nama || "").toLowerCase().includes(q) || (row.rt || "").toLowerCase().includes(q);
+        const matchRT = !rt || (row.rt || "").trim() === rt;
+        const matchStatus = !status || (status === "sudah" ? row.sudahBayar : !row.sudahBayar);
+        return matchQ && matchRT && matchStatus;
       });
-
-      // Terapkan filter status (Semua / Sudah Bayar / Belum Bayar) untuk tabel
-      const rows = baseFiltered.filter(row => !statusFilter || row.status === statusFilter);
-
-      return {
-        allCount: allRows.length,
-        baseFiltered,
-        rows
-      };
     }
 
     function renderRekap() {
-      const { allCount, baseFiltered, rows } = getRekapData();
-      const sudahList = baseFiltered.filter(r => r.sudahBayar);
-      const belumCount = baseFiltered.length - sudahList.length;
-      const totalNominal = sudahList.reduce((s, r) => s + r.nominal, 0);
+      syncRTFilterOptions("rekap-filter-rt");
+      const q = ($("rekap-filter-search").value || "").trim();
+      $("rekap-search-clear").classList.toggle("hidden", !q);
 
-      $("master-rekap-tab-count").textContent = allCount;
-      $("rekap-total-count").textContent = allCount;
-      $("rekap-shown-count").textContent = rows.length;
+      const rows = getRekapData();
+      const sudahList = rows.filter((r) => r.sudahBayar);
+      const belumCount = rows.length - sudahList.length;
+      const totalNominal = sudahList.reduce((sum, r) => sum + r.nominal, 0);
 
-      $("rekap-stat-total").textContent = baseFiltered.length;
+      $("master-rekap-tab-count").textContent = state.jamaah.length;
+      $("rekap-stat-total").textContent = rows.length;
       $("rekap-stat-sudah").textContent = sudahList.length;
       $("rekap-stat-nominal").textContent = formatRupiah(totalNominal);
       $("rekap-stat-belum").textContent = belumCount;
+      $("rekap-shown-count").textContent = rows.length;
+      $("rekap-total-count").textContent = state.jamaah.length;
 
       const tbody = $("rekap-table-tbody");
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-10 text-center text-xs text-slate-400">Belum ada data rekap jamaah yang sesuai filter.</td></tr>`;
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-xs">Tidak ada data rekap jamaah yang sesuai.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = rows.map((row, idx) => `
+      tbody.innerHTML = rows.map((r, idx) => `
         <tr class="hover:bg-slate-50/80 transition">
-          <td class="px-4 py-3.5 text-slate-500 font-medium tabular-nums">${idx + 1}</td>
-          <td class="px-4 py-3.5 font-bold text-slate-900">${escapeHtml(row.nama)}</td>
-          <td class="px-4 py-3.5 whitespace-nowrap">
+          <td class="px-4 py-3.5 text-xs font-semibold text-slate-500 tabular-nums">${idx + 1}</td>
+          <td class="px-4 py-3.5 font-semibold text-slate-900">${r.nama || "-"}</td>
+          <td class="px-4 py-3.5">
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/70">
-              ${escapeHtml(row.rt)}
+              ${r.rt || "-"}
             </span>
           </td>
-          <td class="px-4 py-3.5 whitespace-nowrap">
-            ${row.sudahBayar
-              ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Sudah Bayar
-                </span>`
-              : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/80">
-                  <i data-lucide="clock" class="w-3.5 h-3.5"></i> Belum Bayar
-                </span>`
+          <td class="px-4 py-3.5">
+            ${r.sudahBayar
+              ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Sudah Bayar</span>`
+              : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/70"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Belum Bayar</span>`
             }
           </td>
-          <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">
-            ${row.sudahBayar ? formatDateID(row.tanggalBayar) : "-"}
-          </td>
-          <td class="px-4 py-3.5 text-right font-bold tabular-nums whitespace-nowrap ${row.sudahBayar ? "text-emerald-700" : "text-slate-400"}">
-            ${row.sudahBayar ? formatRupiah(row.nominal) : "-"}
+          <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">${r.tanggalBayar ? formatDateID(r.tanggalBayar) : "-"}</td>
+          <td class="px-4 py-3.5 text-right font-bold tabular-nums whitespace-nowrap ${r.sudahBayar ? "text-emerald-700" : "text-slate-400"}">
+            ${r.sudahBayar ? formatRupiah(r.nominal) : "-"}
           </td>
         </tr>
       `).join("");
-
       lucide.createIcons();
     }
 
-    $("rekap-filter-search").addEventListener("input", () => {
-      $("rekap-search-clear").classList.toggle("hidden", !$("rekap-filter-search").value.trim());
-      renderRekap();
-    });
-    $("rekap-search-clear").addEventListener("click", () => {
-      $("rekap-filter-search").value = "";
-      $("rekap-search-clear").classList.add("hidden");
-      renderRekap();
-    });
+    $("rekap-filter-search").addEventListener("input", renderRekap);
     $("rekap-filter-rt").addEventListener("change", renderRekap);
     $("rekap-filter-status").addEventListener("change", renderRekap);
     $("rekap-filter-month").addEventListener("change", renderRekap);
     $("rekap-filter-year").addEventListener("change", renderRekap);
     $("rekap-search-btn").addEventListener("click", renderRekap);
+    $("rekap-search-clear").addEventListener("click", () => {
+      $("rekap-filter-search").value = "";
+      renderRekap();
+    });
 
-    // Export Excel Rekap Iuran Jamaah
     $("btn-export-rekap").addEventListener("click", () => {
-      if (typeof XLSX === "undefined") {
-        showToast("Pustaka Excel belum siap.", "error");
-        return;
-      }
-      const { rows } = getRekapData();
-      if (!rows.length) {
+      const rows = getRekapData();
+      if (rows.length === 0) {
         showToast("Tidak ada data rekap untuk diekspor.", "info");
         return;
       }
-      const sheetRows = rows.map((r, idx) => ({
+      const data = rows.map((r, idx) => ({
         No: idx + 1,
         "Nama Jamaah": r.nama,
         RT: r.rt,
         Status: r.sudahBayar ? "Sudah Bayar" : "Belum Bayar",
-        "Tanggal Bayar": r.sudahBayar ? (r.tanggalBayar || "-") : "-",
-        Nominal: r.sudahBayar ? r.nominal : 0
+        "Tanggal Bayar": r.tanggalBayar || "-",
+        Nominal: r.nominal
       }));
-      const ws = XLSX.utils.json_to_sheet(sheetRows);
+      const ws = XLSX.utils.json_to_sheet(data);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Rekap Iuran Wajib");
+      XLSX.utils.book_append_sheet(wb, ws, "Rekap Iuran");
       XLSX.writeFile(wb, `Rekap_Iuran_Jamaah_${new Date().toISOString().slice(0, 10)}.xlsx`);
-      showToast("Data rekap berhasil diekspor ke Excel.");
+      showToast("Rekap iuran berhasil diekspor ke Excel.");
     });
 
-    // Unduh PDF Rekap Iuran Jamaah
     $("btn-download-pdf-rekap").addEventListener("click", () => {
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        showToast("Pustaka PDF belum siap.", "error");
+      const rows = getRekapData();
+      if (rows.length === 0) {
+        showToast("Tidak ada data rekap untuk diunduh.", "info");
         return;
       }
-      const { rows } = getRekapData();
-      if (!rows.length) {
-        showToast("Tidak ada data rekap untuk diunduh sebagai PDF.", "info");
-        return;
-      }
-
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const sudahCount = rows.filter(r => r.sudahBayar).length;
-      const belumCount = rows.length - sudahCount;
-      const totalNominal = rows.reduce((s, r) => s + r.nominal, 0);
+      const sudah = rows.filter((r) => r.sudahBayar);
+      const total = sudah.reduce((s, r) => s + r.nominal, 0);
 
-      pdf.setFontSize(13);
-      pdf.setFont(undefined, "bold");
-      pdf.text(state.profile.namaMasjid || "KAS Masjid", 14, 15);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(14);
+      pdf.text(state.profile.namaMasjid || "KAS Masjid", 14, 16);
+      pdf.setFont("helvetica", "normal");
       pdf.setFontSize(10);
-      pdf.setFont(undefined, "normal");
-      pdf.text(`Rekap Pembayaran Iuran Wajib (Sudah Bayar: ${sudahCount} | Belum Bayar: ${belumCount})`, 14, 21);
+      pdf.text("Rekap Pembayaran Iuran Wajib Jamaah", 14, 22);
+      pdf.setFontSize(9);
+      pdf.text(`Sudah Bayar: ${sudah.length} | Belum Bayar: ${rows.length - sudah.length} | Total: ${formatRupiah(total)}`, 14, 27);
 
       pdf.autoTable({
-        startY: 26,
+        startY: 32,
         head: [["No", "Nama Jamaah", "RT", "Status", "Tanggal Bayar", "Nominal"]],
         body: rows.map((r, idx) => [
           idx + 1,
-          r.nama,
-          r.rt,
+          r.nama || "-",
+          r.rt || "-",
           r.sudahBayar ? "Sudah Bayar" : "Belum Bayar",
-          r.sudahBayar ? formatDateID(r.tanggalBayar) : "-",
+          r.tanggalBayar ? formatDateID(r.tanggalBayar) : "-",
           r.sudahBayar ? formatRupiah(r.nominal) : "-"
         ]),
-        foot: [["", "", "", "", "TOTAL TERKUMPUL", formatRupiah(totalNominal)]],
-        theme: "grid",
         styles: { fontSize: 8.5, cellPadding: 2.5 },
         headStyles: { fillColor: [11, 26, 22], textColor: [255, 255, 255] },
-        footStyles: { fillColor: [243, 244, 246], textColor: [17, 24, 39], fontStyle: "bold" },
-        columnStyles: {
-          0: { halign: "center", cellWidth: 10 },
-          5: { halign: "right" }
-        }
+        columnStyles: { 5: { halign: "right" } }
       });
 
       pdf.save(`Rekap_Iuran_Jamaah_${new Date().toISOString().slice(0, 10)}.pdf`);
-      showToast("PDF Rekap Iuran Jamaah berhasil diunduh.");
+      showToast("File PDF Rekap Iuran berhasil diunduh.");
     });
 
     // ==================== PAGE 2: TRANSAKSI KAS ====================
-    function populateTxCategoryFilter() {
-      const sel = $("tx-filter-cat");
+    function populateTxCategoryOptions(selectId, tipe = "", includeAll = false) {
+      const sel = $(selectId);
       if (!sel) return;
-      const prev = sel.value;
-      sel.innerHTML = `<option value="">Semua Kategori</option>` +
-        state.categories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.nama)} (${c.tipe})</option>`).join("");
-      if (state.categories.some(c => c.id === prev)) sel.value = prev;
-    }
-
-    function populateTxModalCategories(tipe, selectedCatId = "") {
-      const sel = $("tx-kategori");
-      const list = state.categories.filter(c => c.tipe === tipe);
-      if (!list.length) {
-        sel.innerHTML = `<option value="">Belum ada kategori ${tipe}</option>`;
-        return;
-      }
-      sel.innerHTML = list.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.nama)}</option>`).join("");
-      if (selectedCatId && list.some(c => c.id === selectedCatId)) {
-        sel.value = selectedCatId;
-      }
+      const curVal = sel.value;
+      const cats = state.categories.filter((c) => !tipe || c.tipe === tipe);
+      sel.innerHTML = (includeAll ? `<option value="">Semua Kategori</option>` : "") +
+        cats.map((c) => `<option value="${c.id}">${c.nama}</option>`).join("");
+      if (cats.some((c) => c.id === curVal)) sel.value = curVal;
     }
 
     function renderTransactions() {
+      populateTxCategoryOptions("tx-filter-cat", "", true);
       const q = ($("tx-filter-search").value || "").trim().toLowerCase();
       const tipe = $("tx-filter-type").value;
       const catId = $("tx-filter-cat").value;
       const m = $("tx-filter-month").value;
       const y = $("tx-filter-year").value;
 
-      const filtered = state.transactions
-        .filter(t => {
+      const filtered = [...state.transactions]
+        .filter((t) => {
           const matchQ = !q ||
             (t.keterangan || "").toLowerCase().includes(q) ||
             (t.kategoriNama || "").toLowerCase().includes(q) ||
             (t.penanggungJawab || "").toLowerCase().includes(q);
-          const matchT = !tipe || t.tipe === tipe;
-          const matchC = !catId || t.kategoriId === catId;
-          const tYear = (t.tanggal || "").slice(0, 4);
-          const tMonth = (t.tanggal || "").slice(5, 7);
-          const matchY = !y || tYear === y;
-          const matchM = !m || tMonth === m;
-          return matchQ && matchT && matchC && matchY && matchM;
+          const matchTipe = !tipe || t.tipe === tipe;
+          const matchCat = !catId || t.kategoriId === catId;
+          const [ty, tm] = (t.tanggal || "").split("-");
+          const matchM = !m || tm === m;
+          const matchY = !y || ty === y;
+          return matchQ && matchTipe && matchCat && matchM && matchY;
         })
-        .sort((a, b) => {
-          const dCmp = (b.tanggal || "").localeCompare(a.tanggal || "");
-          if (dCmp !== 0) return dCmp;
-          return (b.createdAt || "").localeCompare(a.createdAt || "");
-        });
+        .sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
 
       const tbody = $("tx-table-tbody");
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="${isAdmin() ? 6 : 5}" class="px-4 py-10 text-center text-xs text-gray-400">Tidak ada transaksi kas yang sesuai filter.</td></tr>`;
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${isAdmin() ? 6 : 5}" class="px-5 py-10 text-center text-gray-400 text-xs">Tidak ada transaksi kas yang sesuai.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(t => `
-        <tr class="hover:bg-gray-50/70 transition">
-          <td class="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">${formatDateID(t.tanggal)}</td>
-          <td class="px-4 py-3 whitespace-nowrap">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${t.tipe === "masuk" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}">
-              ${t.tipe === "masuk" ? "Pemasukan" : "Pengeluaran"}
-            </span>
-          </td>
-          <td class="px-4 py-3 text-xs font-medium text-gray-800 whitespace-nowrap">${escapeHtml(t.kategoriNama || "-")}</td>
-          <td class="px-4 py-3">
-            <p class="text-gray-900 font-medium">${escapeHtml(t.keterangan || "-")}</p>
-            <div class="flex flex-wrap items-center gap-2 mt-0.5">
-              <span class="text-[11px] text-gray-400">PJ: ${escapeHtml(t.penanggungJawab || "-")}</span>
-              ${t.sourceType === "rekap_iuran_rt" ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">Sinkron Iuran Wajib</span>` : ""}
-            </div>
-          </td>
-          <td class="px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${t.tipe === "masuk" ? "text-emerald-700" : "text-red-600"}">
-            ${t.tipe === "masuk" ? "+" : "-"} ${formatRupiah(t.nominal)}
-          </td>
-          ${isAdmin() ? `
-          <td class="px-4 py-3 text-center whitespace-nowrap">
-            <div class="inline-flex items-center gap-1.5">
-              <button data-edit-tx="${t.id}" title="Edit Transaksi" class="p-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700">
-                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              </button>
-              <button data-del-tx="${t.id}" title="Hapus Transaksi" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          </td>` : ""}
-        </tr>
-      `).join("");
+      tbody.innerHTML = filtered.map((t) => {
+        const isIn = t.tipe === "masuk";
+        return `
+          <tr class="hover:bg-gray-50/80 transition">
+            <td class="px-4 py-3.5 text-xs text-gray-600 whitespace-nowrap">${formatDateID(t.tanggal)}</td>
+            <td class="px-4 py-3.5">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isIn ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}">
+                ${isIn ? "Pemasukan" : "Pengeluaran"}
+              </span>
+            </td>
+            <td class="px-4 py-3.5 text-xs font-medium text-gray-800">${t.kategoriNama || "-"}</td>
+            <td class="px-4 py-3.5">
+              <p class="text-xs sm:text-sm text-gray-900">${t.keterangan || "-"}</p>
+              <p class="text-[11px] text-gray-400">PJ: ${t.penanggungJawab || "-"}</p>
+            </td>
+            <td class="px-4 py-3.5 text-right font-bold tabular-nums whitespace-nowrap ${isIn ? "text-emerald-700" : "text-red-600"}">
+              ${isIn ? "+" : "-"} ${formatRupiah(t.nominal)}
+            </td>
+            ${isAdmin() ? `
+              <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button data-edit-tx="${t.id}" class="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 transition" title="Edit">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button data-del-tx="${t.id}" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Hapus">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+            ` : ""}
+          </tr>
+        `;
+      }).join("");
 
-      tbody.querySelectorAll("[data-edit-tx]").forEach(btn => {
+      tbody.querySelectorAll("[data-edit-tx]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const item = state.transactions.find(x => x.id === btn.dataset.editTx);
+          const item = state.transactions.find((x) => x.id === btn.dataset.editTx);
           if (item) openTxModal(item);
         });
       });
-
-      tbody.querySelectorAll("[data-del-tx]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const item = state.transactions.find(x => x.id === btn.dataset.delTx);
-          if (!item) return;
-          openConfirm(`Hapus transaksi "${item.keterangan}" (${formatRupiah(item.nominal)})?`, async () => {
-            try {
-              if (!IS_PREVIEW) await deleteDoc(doc(db, "transactions", item.id));
-              state.transactions = state.transactions.filter(x => x.id !== item.id);
-              renderAll();
-              showToast("Transaksi berhasil dihapus.");
-            } catch (err) {
-              showToast("Gagal menghapus transaksi: " + err.message, "error");
-            }
-          });
-        });
+      tbody.querySelectorAll("[data-del-tx]").forEach((btn) => {
+        btn.addEventListener("click", () => deleteTx(btn.dataset.delTx));
       });
-
       lucide.createIcons();
     }
 
-    ["tx-filter-search", "tx-filter-type", "tx-filter-cat", "tx-filter-month", "tx-filter-year"].forEach(id => {
+    ["tx-filter-search", "tx-filter-type", "tx-filter-cat", "tx-filter-month", "tx-filter-year"].forEach((id) => {
       $(id).addEventListener(id === "tx-filter-search" ? "input" : "change", renderTransactions);
     });
-
     $("tx-filter-reset").addEventListener("click", () => {
       $("tx-filter-search").value = "";
       $("tx-filter-type").value = "";
@@ -3531,346 +3464,267 @@
       renderTransactions();
     });
 
-    function openTxModal(tx = null, defaultTipe = "masuk") {
-      const tipe = tx?.tipe || defaultTipe;
-      $("modal-tx-title").textContent = tx ? "Edit Transaksi Kas" : "Catat Transaksi Kas";
-      $("tx-id").value = tx?.id || "";
+    function openTxModal(item = null, defaultTipe = "masuk") {
+      if (!isAdmin()) return;
+      const today = new Date().toISOString().slice(0, 10);
+      const tipe = item ? item.tipe : defaultTipe;
+      $("tx-id").value = item ? item.id : "";
       $("tx-tipe").value = tipe;
-      $("tx-tanggal").value = tx?.tanggal || new Date().toISOString().slice(0, 10);
-      populateTxModalCategories(tipe, tx?.kategoriId || "");
-      $("tx-nominal").value = tx?.nominal || "";
-      $("tx-keterangan").value = tx?.keterangan || "";
-      $("tx-pj").value = tx?.penanggungJawab || state.currentUser?.nama || "Bendahara DKM";
+      $("tx-tanggal").value = item ? (item.tanggal || today) : today;
+      populateTxCategoryOptions("tx-kategori", tipe, false);
+      if (item && item.kategoriId) $("tx-kategori").value = item.kategoriId;
+      $("tx-nominal").value = item ? item.nominal : "";
+      $("tx-keterangan").value = item ? item.keterangan : "";
+      $("tx-pj").value = item ? item.penanggungJawab : (state.currentUser?.nama || "Bendahara DKM");
+      $("modal-tx-title").textContent = item ? "Edit Transaksi Kas" : "Catat Transaksi Kas";
       $("modal-tx").classList.remove("hidden");
       lucide.createIcons();
     }
 
-    $("btn-add-tx").addEventListener("click", () => openTxModal(null, "masuk"));
-    $("tx-tipe").addEventListener("change", (e) => populateTxModalCategories(e.target.value));
+    $("btn-add-tx").addEventListener("click", () => openTxModal());
+    $("tx-tipe").addEventListener("change", () => populateTxCategoryOptions("tx-kategori", $("tx-tipe").value, false));
 
     $("tx-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!isAdmin()) return;
-
-      const id = $("tx-id").value.trim();
+      const id = $("tx-id").value;
       const tipe = $("tx-tipe").value;
       const catId = $("tx-kategori").value;
-      const catObj = state.categories.find(c => c.id === catId);
-
-      if (!catObj) {
-        showToast("Pilih kategori transaksi terlebih dahulu.", "error");
-        return;
-      }
+      const catObj = state.categories.find((c) => c.id === catId);
 
       const payload = {
         tanggal: $("tx-tanggal").value,
         tipe,
-        kategoriId: catObj.id,
-        kategoriNama: catObj.nama,
+        kategoriId: catId || "",
+        kategoriNama: catObj ? catObj.nama : (tipe === "masuk" ? "Pemasukan Umum" : "Pengeluaran Umum"),
         nominal: Number($("tx-nominal").value) || 0,
         keterangan: $("tx-keterangan").value.trim(),
-        penanggungJawab: $("tx-pj").value.trim()
+        penanggungJawab: $("tx-pj").value.trim(),
+        updatedAt: new Date().toISOString()
       };
 
       if (payload.nominal <= 0) {
-        showToast("Nominal harus lebih dari 0.", "error");
+        showToast("Nominal transaksi harus lebih dari 0.", "error");
         return;
       }
 
       try {
-        if (id) {
-          if (!IS_PREVIEW) await updateDoc(doc(db, "transactions", id), payload);
-          const idx = state.transactions.findIndex(x => x.id === id);
-          if (idx > -1) state.transactions[idx] = { ...state.transactions[idx], ...payload };
-          showToast("Transaksi berhasil diperbarui.");
-        } else {
-          payload.createdAt = new Date().toISOString();
-          payload.createdBy = state.currentUser?.email || state.currentUser?.username || "admin";
-          if (IS_PREVIEW) {
-            state.transactions.push({ id: "t_" + Date.now(), ...payload });
+        if (IS_PREVIEW) {
+          if (id) {
+            const idx = state.transactions.findIndex((t) => t.id === id);
+            if (idx > -1) state.transactions[idx] = { ...state.transactions[idx], ...payload };
           } else {
+            state.transactions.push({ id: "t_" + Date.now(), ...payload, createdAt: new Date().toISOString(), createdBy: state.currentUser?.email || "admin" });
+          }
+        } else {
+          if (id) {
+            await updateDoc(doc(db, "transactions", id), payload);
+            const idx = state.transactions.findIndex((t) => t.id === id);
+            if (idx > -1) state.transactions[idx] = { ...state.transactions[idx], ...payload };
+          } else {
+            payload.createdAt = new Date().toISOString();
+            payload.createdBy = state.currentUser?.email || "admin";
             const ref = await addDoc(collection(db, "transactions"), payload);
             state.transactions.push({ id: ref.id, ...payload });
           }
-          showToast("Transaksi kas berhasil dicatat.");
         }
         $("modal-tx").classList.add("hidden");
-        renderAll();
+        renderTransactions();
+        renderDashboard();
+        renderReport();
+        showToast(id ? "Transaksi kas diperbarui." : "Transaksi kas berhasil dicatat.");
       } catch (err) {
-        showToast("Gagal menyimpan transaksi: " + err.message, "error");
+        console.error(err);
+        showToast("Gagal menyimpan transaksi.", "error");
       }
     });
 
+    function deleteTx(id) {
+      const item = state.transactions.find((t) => t.id === id);
+      if (!item) return;
+      openConfirm(`Hapus transaksi "${item.keterangan}" (${formatRupiah(item.nominal)})?`, async () => {
+        try {
+          if (!IS_PREVIEW) await deleteDoc(doc(db, "transactions", id));
+          state.transactions = state.transactions.filter((t) => t.id !== id);
+          renderTransactions();
+          renderDashboard();
+          renderReport();
+          showToast("Transaksi kas dihapus.");
+        } catch (err) {
+          console.error(err);
+          showToast("Gagal menghapus transaksi.", "error");
+        }
+      });
+    }
+
     // ==================== PAGE 3: LAPORAN KEUANGAN ====================
-    function getReportData() {
-      let mStart = $("rep-filter-month-start").value || "01";
-      let mEnd = $("rep-filter-month").value || mStart;
-      const y = $("rep-filter-year").value || String(new Date().getFullYear());
+    function getReportSummary() {
+      let mStart = parseInt($("rep-filter-month-start").value || "1", 10);
+      let mEnd = parseInt($("rep-filter-month").value || "12", 10);
+      const y = parseInt($("rep-filter-year").value || String(new Date().getFullYear()), 10);
 
       if (mStart > mEnd) {
-        const tmp = mStart;
-        mStart = mEnd;
-        mEnd = tmp;
+        [mStart, mEnd] = [mEnd, mStart];
       }
 
-      const startKey = `${y}-${mStart}`;
-      const endKey = `${y}-${mEnd}`;
-      const startMonthName = MONTHS[parseInt(mStart, 10) - 1] || mStart;
-      const endMonthName = MONTHS[parseInt(mEnd, 10) - 1] || mEnd;
-      const periodText = mStart === mEnd
-        ? `${startMonthName} ${y}`
-        : `${startMonthName} – ${endMonthName} ${y}`;
+      const startYM = `${y}-${String(mStart).padStart(2, "0")}`;
+      const endYM = `${y}-${String(mEnd).padStart(2, "0")}`;
+      const periodLabel = mStart === mEnd
+        ? `${MONTHS[mStart - 1]} ${y}`
+        : `${MONTHS[mStart - 1]} s/d ${MONTHS[mEnd - 1]} ${y}`;
 
       let saldoAwal = 0;
-      const periodTx = [];
+      let totalMasuk = 0;
+      let totalKeluar = 0;
+      const catMasuk = {};
+      const catKeluar = {};
+      const mutasi = [];
 
-      state.transactions.forEach(t => {
-        const tYM = (t.tanggal || "").slice(0, 7);
+      state.transactions.forEach((t) => {
+        const ym = (t.tanggal || "").slice(0, 7);
         const nom = Number(t.nominal) || 0;
-        if (!tYM) return;
-        if (tYM < startKey) {
+        if (!ym) return;
+
+        if (ym < startYM) {
           saldoAwal += t.tipe === "masuk" ? nom : -nom;
-        } else if (tYM >= startKey && tYM <= endKey) {
-          periodTx.push(t);
+        } else if (ym >= startYM && ym <= endYM) {
+          mutasi.push(t);
+          const cat = t.kategoriNama || "Lainnya";
+          if (t.tipe === "masuk") {
+            totalMasuk += nom;
+            catMasuk[cat] = (catMasuk[cat] || 0) + nom;
+          } else {
+            totalKeluar += nom;
+            catKeluar[cat] = (catKeluar[cat] || 0) + nom;
+          }
         }
       });
 
-      periodTx.sort((a, b) => (a.tanggal || "").localeCompare(b.tanggal || ""));
-
-      const totalMasuk = periodTx.filter(t => t.tipe === "masuk").reduce((s, t) => s + (Number(t.nominal) || 0), 0);
-      const totalKeluar = periodTx.filter(t => t.tipe === "keluar").reduce((s, t) => s + (Number(t.nominal) || 0), 0);
+      mutasi.sort((a, b) => (a.tanggal || "").localeCompare(b.tanggal || ""));
       const saldoAkhir = saldoAwal + totalMasuk - totalKeluar;
-
-      const buildCatSummary = (tipe) => {
-        const map = {};
-        periodTx.filter(t => t.tipe === tipe).forEach(t => {
-          const k = t.kategoriNama || "Lainnya";
-          map[k] = (map[k] || 0) + (Number(t.nominal) || 0);
-        });
-        return Object.entries(map).sort((a, b) => b[1] - a[1]);
-      };
-
-      return {
-        mStart,
-        mEnd,
-        y,
-        periodText,
-        saldoAwal,
-        totalMasuk,
-        totalKeluar,
-        saldoAkhir,
-        periodTx,
-        catMasuk: buildCatSummary("masuk"),
-        catKeluar: buildCatSummary("keluar")
-      };
+      return { periodLabel, saldoAwal, totalMasuk, totalKeluar, saldoAkhir, catMasuk, catKeluar, mutasi };
     }
 
     function renderReport() {
-      const data = getReportData();
+      const r = getReportSummary();
+      $("rep-period-label").textContent = `Laporan Keuangan Periode: ${r.periodLabel}`;
+      $("rep-saldo-awal").textContent = formatRupiah(r.saldoAwal);
+      $("rep-total-masuk").textContent = formatRupiah(r.totalMasuk);
+      $("rep-total-keluar").textContent = formatRupiah(r.totalKeluar);
+      $("rep-saldo-akhir").textContent = formatRupiah(r.saldoAkhir);
 
-      $("rep-period-label").textContent = `Laporan Keuangan Periode: ${data.periodText}`;
-      $("rep-saldo-awal").textContent = formatRupiah(data.saldoAwal);
-      $("rep-total-masuk").textContent = formatRupiah(data.totalMasuk);
-      $("rep-total-keluar").textContent = formatRupiah(data.totalKeluar);
-      $("rep-saldo-akhir").textContent = formatRupiah(data.saldoAkhir);
-
-      const renderCatSummary = (elId, entries) => {
-        const el = $(elId);
-        if (!entries.length) {
-          el.innerHTML = `<p class="text-gray-400 italic">Tidak ada data pada periode ini.</p>`;
-        } else {
-          el.innerHTML = entries.map(([name, val]) => `
-            <div class="flex items-center justify-between py-1 border-b border-gray-100 last:border-0">
-              <span class="text-gray-700">${escapeHtml(name)}</span>
-              <span class="font-bold tabular-nums text-gray-900">${formatRupiah(val)}</span>
-            </div>
-          `).join("");
-        }
+      const renderCatBox = (obj, colorClass) => {
+        const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]);
+        if (entries.length === 0) return `<p class="text-gray-400 italic">Tidak ada data pada periode ini.</p>`;
+        return entries.map(([name, val]) => `
+          <div class="flex items-center justify-between border-b border-gray-100 pb-1.5 last:border-0">
+            <span class="text-gray-700">${name}</span>
+            <span class="font-bold tabular-nums ${colorClass}">${formatRupiah(val)}</span>
+          </div>
+        `).join("");
       };
 
-      renderCatSummary("rep-cat-masuk", data.catMasuk);
-      renderCatSummary("rep-cat-keluar", data.catKeluar);
+      $("rep-cat-masuk").innerHTML = renderCatBox(r.catMasuk, "text-emerald-700");
+      $("rep-cat-keluar").innerHTML = renderCatBox(r.catKeluar, "text-red-700");
 
       const tbody = $("rep-mutasi-tbody");
-      if (!data.periodTx.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="px-3 py-6 text-center text-gray-400 border border-gray-200">Belum ada transaksi pada periode ${escapeHtml(data.periodText)}.</td></tr>`;
+      if (r.mutasi.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-3 py-6 text-center text-gray-400 border border-gray-200">Tidak ada mutasi transaksi pada periode ini.</td></tr>`;
       } else {
-        tbody.innerHTML = data.periodTx.map(t => `
+        tbody.innerHTML = r.mutasi.map((t) => `
           <tr>
             <td class="px-3 py-2 border border-gray-200 whitespace-nowrap">${formatDateID(t.tanggal)}</td>
-            <td class="px-3 py-2 border border-gray-200 whitespace-nowrap">${escapeHtml(t.kategoriNama || "-")}</td>
-            <td class="px-3 py-2 border border-gray-200">${escapeHtml(t.keterangan || "-")}</td>
-            <td class="px-3 py-2 border border-gray-200 text-right tabular-nums text-emerald-700 font-medium">
-              ${t.tipe === "masuk" ? formatRupiah(t.nominal) : "-"}
-            </td>
-            <td class="px-3 py-2 border border-gray-200 text-right tabular-nums text-red-600 font-medium">
-              ${t.tipe === "keluar" ? formatRupiah(t.nominal) : "-"}
-            </td>
+            <td class="px-3 py-2 border border-gray-200">${t.kategoriNama || "-"}</td>
+            <td class="px-3 py-2 border border-gray-200">${t.keterangan || "-"}</td>
+            <td class="px-3 py-2 border border-gray-200 text-right tabular-nums text-emerald-700 font-medium">${t.tipe === "masuk" ? formatRupiah(t.nominal) : "-"}</td>
+            <td class="px-3 py-2 border border-gray-200 text-right tabular-nums text-red-600 font-medium">${t.tipe === "keluar" ? formatRupiah(t.nominal) : "-"}</td>
           </tr>
         `).join("");
       }
     }
 
-    function exportReportPDF() {
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        showToast("Pustaka PDF sedang dimuat, membuka dialog cetak browser...", "info");
-        window.print();
-        return;
-      }
+    ["rep-filter-month-start", "rep-filter-month", "rep-filter-year"].forEach((id) => {
+      $(id).addEventListener("change", renderReport);
+    });
 
-      const data = getReportData();
+    function generateReportPDF() {
+      const r = getReportSummary();
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const pageWidth = pdf.internal.pageSize.getWidth();
 
-      // Kop Laporan (Logo berwarna jika tersedia dari upload data URL)
-      let textStartX = 14;
-      const logoUrl = state.profile.logoUrl || "";
-      if (logoUrl.startsWith("data:image/png") || logoUrl.startsWith("data:image/jpeg")) {
+      let startX = 14;
+      const logoImg = $("rep-logo-img");
+      if (logoImg && !logoImg.classList.contains("hidden") && logoImg.complete && logoImg.naturalWidth > 0) {
         try {
-          const imgType = logoUrl.startsWith("data:image/png") ? "PNG" : "JPEG";
-          pdf.addImage(logoUrl, imgType, 14, 12, 16, 16);
-          textStartX = 34;
+          const canvas = document.createElement("canvas");
+          canvas.width = logoImg.naturalWidth;
+          canvas.height = logoImg.naturalHeight;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(logoImg, 0, 0);
+          const dataUrl = canvas.toDataURL("image/png");
+          pdf.addImage(dataUrl, "PNG", 14, 12, 16, 16);
+          startX = 34;
         } catch (_) {}
       }
 
+      pdf.setFont("helvetica", "bold");
       pdf.setFontSize(14);
-      pdf.setFont(undefined, "bold");
-      pdf.setTextColor(17, 24, 39);
-      pdf.text(state.profile.namaMasjid || "KAS Masjid", textStartX, 17);
-
+      pdf.text(state.profile.namaMasjid || "KAS Masjid", startX, 17);
+      pdf.setFont("helvetica", "normal");
       pdf.setFontSize(9);
-      pdf.setFont(undefined, "normal");
-      pdf.setTextColor(75, 85, 99);
-      pdf.text(state.profile.alamat || "-", textStartX, 22);
+      if (state.profile.alamat) pdf.text(state.profile.alamat, startX, 22);
+      pdf.setFont("helvetica", "bold");
+      pdf.text(`Laporan Keuangan Periode: ${r.periodLabel}`, startX, 27);
 
-      pdf.setFontSize(9.5);
-      pdf.setFont(undefined, "bold");
-      pdf.setTextColor(15, 81, 50);
-      pdf.text(`Laporan Keuangan Periode: ${data.periodText}`, textStartX, 27.5);
+      pdf.setDrawColor(60);
+      pdf.line(14, 31, 196, 31);
 
-      pdf.setDrawColor(55, 65, 81);
-      pdf.setLineWidth(0.5);
-      pdf.line(14, 31, pageWidth - 14, 31);
-
-      // Tabel Ringkasan Saldo
+      // Ringkasan Saldo
       pdf.autoTable({
         startY: 35,
         head: [["Saldo Awal", "Total Pemasukan", "Total Pengeluaran", "Saldo Akhir"]],
-        body: [[
-          formatRupiah(data.saldoAwal),
-          formatRupiah(data.totalMasuk),
-          formatRupiah(data.totalKeluar),
-          formatRupiah(data.saldoAkhir)
-        ]],
+        body: [[formatRupiah(r.saldoAwal), formatRupiah(r.totalMasuk), formatRupiah(r.totalKeluar), formatRupiah(r.saldoAkhir)]],
         theme: "grid",
-        styles: { fontSize: 9, cellPadding: 3, halign: "center", textColor: [17, 24, 39] },
-        headStyles: { fillColor: [243, 244, 246], textColor: [17, 24, 39], fontStyle: "bold" },
-        bodyStyles: { fontStyle: "bold" }
+        styles: { fontSize: 9, halign: "center", textColor: [20, 20, 20], lineColor: [180, 180, 180] },
+        headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" }
       });
 
-      // Ringkasan per Kategori
-      let nextY = pdf.lastAutoTable.finalY + 6;
-      const catRows = [];
-      const maxLen = Math.max(data.catMasuk.length, data.catKeluar.length, 1);
-      for (let i = 0; i < maxLen; i++) {
-        const mItem = data.catMasuk[i];
-        const kItem = data.catKeluar[i];
-        catRows.push([
-          mItem ? mItem[0] : (i === 0 ? "Tidak ada pemasukan" : ""),
-          mItem ? formatRupiah(mItem[1]) : "-",
-          kItem ? kItem[0] : (i === 0 ? "Tidak ada pengeluaran" : ""),
-          kItem ? formatRupiah(kItem[1]) : "-"
-        ]);
-      }
-
-      pdf.setFontSize(9.5);
-      pdf.setFont(undefined, "bold");
-      pdf.setTextColor(17, 24, 39);
-      pdf.text("Ringkasan per Kategori", 14, nextY);
-
-      pdf.autoTable({
-        startY: nextY + 2.5,
-        head: [["Kategori Pemasukan", "Jumlah", "Kategori Pengeluaran", "Jumlah"]],
-        body: catRows,
-        theme: "grid",
-        styles: { fontSize: 8, cellPadding: 2.3, textColor: [17, 24, 39] },
-        headStyles: { fillColor: [243, 244, 246], textColor: [17, 24, 39], fontStyle: "bold" },
-        columnStyles: {
-          1: { halign: "right" },
-          3: { halign: "right" }
-        }
-      });
-
-      // Rincian Mutasi Transaksi
-      nextY = pdf.lastAutoTable.finalY + 7;
-      pdf.setFontSize(9.5);
-      pdf.setFont(undefined, "bold");
-      pdf.setTextColor(17, 24, 39);
-      pdf.text("Rincian Mutasi Transaksi", 14, nextY);
-
-      const mutasiBody = data.periodTx.length
-        ? data.periodTx.map((t, idx) => [
-            idx + 1,
+      // Rincian Mutasi
+      const mutasiBody = r.mutasi.length > 0
+        ? r.mutasi.map((t) => [
             formatDateID(t.tanggal),
             t.kategoriNama || "-",
             t.keterangan || "-",
             t.tipe === "masuk" ? formatRupiah(t.nominal) : "-",
             t.tipe === "keluar" ? formatRupiah(t.nominal) : "-"
           ])
-        : [["-", "-", "-", `Belum ada transaksi pada periode ${data.periodText}`, "-", "-"]];
+        : [["-", "-", "Tidak ada mutasi transaksi pada periode ini.", "-", "-"]];
 
       pdf.autoTable({
-        startY: nextY + 2.5,
-        head: [["No", "Tanggal", "Kategori", "Keterangan", "Masuk", "Keluar"]],
+        startY: pdf.lastAutoTable.finalY + 8,
+        head: [["Tanggal", "Kategori", "Keterangan", "Masuk", "Keluar"]],
         body: mutasiBody,
-        foot: [["", "", "", "TOTAL PERIODE", formatRupiah(data.totalMasuk), formatRupiah(data.totalKeluar)]],
+        foot: [["", "", "TOTAL PERIODE", formatRupiah(r.totalMasuk), formatRupiah(r.totalKeluar)]],
         theme: "grid",
-        styles: { fontSize: 8, cellPadding: 2.3, textColor: [17, 24, 39] },
-        headStyles: { fillColor: [243, 244, 246], textColor: [17, 24, 39], fontStyle: "bold" },
-        footStyles: { fillColor: [243, 244, 246], textColor: [17, 24, 39], fontStyle: "bold" },
-        columnStyles: {
-          0: { halign: "center", cellWidth: 10 },
-          4: { halign: "right" },
-          5: { halign: "right" }
-        }
+        styles: { fontSize: 8.5, textColor: [20, 20, 20], lineColor: [180, 180, 180] },
+        headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+        footStyles: { fillColor: [245, 245, 245], textColor: [0, 0, 0], fontStyle: "bold" },
+        columnStyles: { 3: { halign: "right" }, 4: { halign: "right" } }
       });
 
-      // Footer Tanggal Cetak
-      const endY = pdf.lastAutoTable.finalY + 7;
-      if (endY < 285) {
-        pdf.setFontSize(8);
-        pdf.setFont(undefined, "normal");
-        pdf.setTextColor(107, 114, 128);
-        pdf.text(`Dicetak pada: ${formatDateID(new Date().toISOString().slice(0, 10))}`, 14, endY);
-      }
-
-      const safePeriod = data.periodText.replace(/[^\w\d]+/g, "_");
+      const safePeriod = r.periodLabel.replace(/[^a-zA-Z0-9]+/g, "_");
       pdf.save(`Laporan_Keuangan_${safePeriod}.pdf`);
-      showToast(`Laporan PDF (${data.periodText}) berhasil disimpan.`);
+      showToast("Laporan Keuangan PDF berhasil disimpan.");
     }
 
-    $("rep-filter-month-start").addEventListener("change", () => {
-      if ($("rep-filter-month-start").value > $("rep-filter-month").value) {
-        $("rep-filter-month").value = $("rep-filter-month-start").value;
-      }
-      renderReport();
-    });
-    $("rep-filter-month").addEventListener("change", () => {
-      if ($("rep-filter-month").value < $("rep-filter-month-start").value) {
-        $("rep-filter-month-start").value = $("rep-filter-month").value;
-      }
-      renderReport();
-    });
-    $("rep-filter-year").addEventListener("change", renderReport);
-    $("btn-print-report").addEventListener("click", exportReportPDF);
+    $("btn-print-report").addEventListener("click", generateReportPDF);
 
     // ==================== PAGE 4: DATA DONATUR ====================
     function renderDonors() {
       const q = ($("donor-filter-search").value || "").trim().toLowerCase();
       const jenis = $("donor-filter-jenis").value;
 
-      const filtered = state.donors.filter(d => {
+      const filtered = state.donors.filter((d) => {
         const matchQ = !q ||
           (d.nama || "").toLowerCase().includes(q) ||
           (d.kontak || "").toLowerCase().includes(q) ||
@@ -3880,189 +3734,123 @@
       });
 
       const grid = $("donor-grid");
-      if (!filtered.length) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-gray-400 text-sm border border-gray-200">Belum ada data donatur.</div>`;
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-gray-400 text-xs border border-gray-200">Belum ada data donatur.</div>`;
         return;
       }
 
-      grid.innerHTML = filtered.map(d => `
+      grid.innerHTML = filtered.map((d) => `
         <div class="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-sm flex flex-col justify-between gap-3">
-          <div class="space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <h4 class="font-bold text-gray-900 text-base">${escapeHtml(d.nama)}</h4>
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${d.jenis === "tetap" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}">
-                ${d.jenis === "tetap" ? "Tetap" : "Insidental"}
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-gray-900 text-sm sm:text-base">${d.nama}</h4>
+              <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${d.jenis === "tetap" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}">
+                ${d.jenis === "tetap" ? "Donatur Tetap" : "Insidental"}
               </span>
             </div>
-            <div class="text-xs text-gray-600 space-y-1">
-              <p class="flex items-center gap-1.5"><i data-lucide="phone" class="w-3.5 h-3.5 text-gray-400"></i> ${escapeHtml(d.kontak || "-")}</p>
-              <p class="flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-gray-400"></i> ${escapeHtml(d.alamat || "-")}</p>
-              ${d.catatan ? `<p class="text-gray-500 italic pt-1">"${escapeHtml(d.catatan)}"</p>` : ""}
-            </div>
+            ${isAdmin() ? `
+              <div class="flex items-center gap-1">
+                <button data-edit-donor="${d.id}" class="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 transition"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button data-del-donor="${d.id}" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            ` : ""}
           </div>
-          ${isAdmin() ? `
-          <div class="pt-3 border-t border-gray-100 flex justify-end gap-2">
-            <button data-edit-donor="${d.id}" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium">Edit</button>
-            <button data-del-donor="${d.id}" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium">Hapus</button>
-          </div>` : ""}
+          <div class="space-y-1 text-xs text-gray-600">
+            <p class="flex items-center gap-2"><i data-lucide="phone" class="w-3.5 h-3.5 text-gray-400"></i> ${d.kontak || "-"}</p>
+            <p class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-gray-400"></i> ${d.alamat || "-"}</p>
+            ${d.catatan ? `<p class="text-gray-500 italic pt-1">"${d.catatan}"</p>` : ""}
+          </div>
         </div>
       `).join("");
 
-      grid.querySelectorAll("[data-edit-donor]").forEach(btn => {
+      grid.querySelectorAll("[data-edit-donor]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const d = state.donors.find(x => x.id === btn.dataset.editDonor);
-          if (d) openDonorModal(d);
+          const item = state.donors.find((x) => x.id === btn.dataset.editDonor);
+          if (item) openDonorModal(item);
         });
       });
-
-      grid.querySelectorAll("[data-del-donor]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const d = state.donors.find(x => x.id === btn.dataset.delDonor);
-          if (!d) return;
-          openConfirm(`Hapus donatur "${d.nama}"?`, async () => {
-            try {
-              if (!IS_PREVIEW) await deleteDoc(doc(db, "donors", d.id));
-              state.donors = state.donors.filter(x => x.id !== d.id);
-              renderDonors();
-              showToast("Data donatur dihapus.");
-            } catch (err) {
-              showToast("Gagal menghapus donatur: " + err.message, "error");
-            }
-          });
-        });
+      grid.querySelectorAll("[data-del-donor]").forEach((btn) => {
+        btn.addEventListener("click", () => deleteDonor(btn.dataset.delDonor));
       });
-
       lucide.createIcons();
     }
 
     $("donor-filter-search").addEventListener("input", renderDonors);
     $("donor-filter-jenis").addEventListener("change", renderDonors);
 
-    function openDonorModal(d = null) {
-      $("modal-donor-title").textContent = d ? "Edit Donatur" : "Tambah Donatur";
-      $("donor-id").value = d?.id || "";
-      $("donor-nama").value = d?.nama || "";
-      $("donor-kontak").value = d?.kontak || "";
-      $("donor-jenis").value = d?.jenis || "tetap";
-      $("donor-alamat").value = d?.alamat || "";
-      $("donor-catatan").value = d?.catatan || "";
+    function openDonorModal(item = null) {
+      if (!isAdmin()) return;
+      $("donor-id").value = item ? item.id : "";
+      $("donor-nama").value = item ? item.nama : "";
+      $("donor-kontak").value = item ? (item.kontak || "") : "";
+      $("donor-jenis").value = item ? (item.jenis || "tetap") : "tetap";
+      $("donor-alamat").value = item ? (item.alamat || "") : "";
+      $("donor-catatan").value = item ? (item.catatan || "") : "";
+      $("modal-donor-title").textContent = item ? "Edit Donatur" : "Tambah Donatur";
       $("modal-donor").classList.remove("hidden");
       lucide.createIcons();
     }
 
-    $("btn-add-donor").addEventListener("click", () => openDonorModal(null));
+    $("btn-add-donor").addEventListener("click", () => openDonorModal());
 
     $("donor-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!isAdmin()) return;
-
-      const id = $("donor-id").value.trim();
+      const id = $("donor-id").value;
       const payload = {
         nama: $("donor-nama").value.trim(),
         kontak: $("donor-kontak").value.trim(),
         jenis: $("donor-jenis").value,
         alamat: $("donor-alamat").value.trim(),
-        catatan: $("donor-catatan").value.trim()
+        catatan: $("donor-catatan").value.trim(),
+        updatedAt: new Date().toISOString()
       };
-
       try {
-        if (id) {
-          if (!IS_PREVIEW) await updateDoc(doc(db, "donors", id), payload);
-          const idx = state.donors.findIndex(x => x.id === id);
-          if (idx > -1) state.donors[idx] = { ...state.donors[idx], ...payload };
-          showToast("Data donatur diperbarui.");
-        } else {
-          payload.createdAt = new Date().toISOString();
-          if (IS_PREVIEW) {
-            state.donors.push({ id: "d_" + Date.now(), ...payload });
+        if (IS_PREVIEW) {
+          if (id) {
+            const idx = state.donors.findIndex((d) => d.id === id);
+            if (idx > -1) state.donors[idx] = { ...state.donors[idx], ...payload };
           } else {
+            state.donors.push({ id: "d_" + Date.now(), ...payload, createdAt: new Date().toISOString() });
+          }
+        } else {
+          if (id) {
+            await updateDoc(doc(db, "donors", id), payload);
+            const idx = state.donors.findIndex((d) => d.id === id);
+            if (idx > -1) state.donors[idx] = { ...state.donors[idx], ...payload };
+          } else {
+            payload.createdAt = new Date().toISOString();
             const ref = await addDoc(collection(db, "donors"), payload);
             state.donors.push({ id: ref.id, ...payload });
           }
-          showToast("Donatur baru berhasil ditambahkan.");
         }
         $("modal-donor").classList.add("hidden");
         renderDonors();
+        showToast(id ? "Data donatur diperbarui." : "Donatur berhasil ditambahkan.");
       } catch (err) {
-        showToast("Gagal menyimpan donatur: " + err.message, "error");
+        console.error(err);
+        showToast("Gagal menyimpan data donatur.", "error");
       }
     });
 
-    // ==================== PAGE 5: PENGATURAN ====================
-    let uploadedLogoDataUrl = "";
-
-    function updateLogoUploadStatusUI(labelText = "") {
-      const statusBox = $("logo-upload-status");
-      const nameEl = $("logo-upload-filename");
-      if (!statusBox || !nameEl) return;
-      if (uploadedLogoDataUrl) {
-        nameEl.textContent = labelText || "Logo aktif dari gambar yang diunggah";
-        statusBox.classList.remove("hidden");
-        lucide.createIcons();
-      } else {
-        statusBox.classList.add("hidden");
-      }
-    }
-
-    function compressLogoImage(file) {
-      return new Promise((resolve, reject) => {
-        if (!file || !file.type.startsWith("image/")) {
-          reject(new Error("File harus berupa gambar (PNG, JPG, WebP, atau SVG)."));
-          return;
+    function deleteDonor(id) {
+      const item = state.donors.find((d) => d.id === id);
+      if (!item) return;
+      openConfirm(`Hapus donatur "${item.nama}"?`, async () => {
+        try {
+          if (!IS_PREVIEW) await deleteDoc(doc(db, "donors", id));
+          state.donors = state.donors.filter((d) => d.id !== id);
+          renderDonors();
+          showToast("Donatur dihapus.");
+        } catch (err) {
+          console.error(err);
+          showToast("Gagal menghapus donatur.", "error");
         }
-        if (file.size > 2 * 1024 * 1024) {
-          reject(new Error("Ukuran gambar maksimal 2MB."));
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
-        reader.onload = (ev) => {
-          const rawDataUrl = ev.target.result;
-          // Jika SVG kecil, langsung gunakan agar tetap tajam
-          if (file.type === "image/svg+xml" && rawDataUrl.length < 150000) {
-            resolve(rawDataUrl);
-            return;
-          }
-          const img = new Image();
-          img.onerror = () => reject(new Error("Format gambar tidak dapat diproses."));
-          img.onload = () => {
-            const maxDim = 256;
-            let { width, height } = img;
-            if (width > maxDim || height > maxDim) {
-              const ratio = Math.min(maxDim / width, maxDim / height);
-              width = Math.round(width * ratio);
-              height = Math.round(height * ratio);
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, width, height);
-            const outputType = file.type === "image/png" ? "image/png" : "image/jpeg";
-            resolve(canvas.toDataURL(outputType, 0.85));
-          };
-          img.src = rawDataUrl;
-        };
-        reader.readAsDataURL(file);
       });
     }
 
-    async function handleLogoFileSelected(file) {
-      if (!isAdmin() || !file) return;
-      try {
-        const compressed = await compressLogoImage(file);
-        uploadedLogoDataUrl = compressed;
-        $("set-logo-url").value = "";
-        applyLogo("set-logo-preview", "set-logo-icon", uploadedLogoDataUrl);
-        updateLogoUploadStatusUI(`Siap disimpan: ${file.name}`);
-        showToast("Gambar logo dimuat. Klik 'Simpan Profil Masjid' untuk menerapkan.");
-      } catch (err) {
-        showToast(err.message || "Gagal memproses gambar logo.", "error");
-      } finally {
-        $("set-logo-file").value = "";
-      }
-    }
+    // ==================== PAGE 5: PENGATURAN ====================
+    let pendingLogoDataUrl = "";
 
     function renderSettings() {
       const p = state.profile;
@@ -4070,186 +3858,161 @@
       $("set-slogan").value = p.slogan || "";
       $("set-alamat").value = p.alamat || "";
 
-      const isDataUrl = (p.logoUrl || "").startsWith("data:image/");
-      if (isDataUrl) {
-        uploadedLogoDataUrl = p.logoUrl;
-        $("set-logo-url").value = "";
-        updateLogoUploadStatusUI("Logo aktif dari unggahan gambar");
-      } else {
-        uploadedLogoDataUrl = "";
-        $("set-logo-url").value = p.logoUrl || "";
-        updateLogoUploadStatusUI();
-      }
-      applyLogo("set-logo-preview", "set-logo-icon", p.logoUrl);
+      const isDataUrl = (p.logoUrl || "").startsWith("data:image");
+      $("set-logo-url").value = isDataUrl ? "" : (p.logoUrl || "");
+      pendingLogoDataUrl = isDataUrl ? p.logoUrl : "";
 
-      ["set-nama-masjid", "set-slogan", "set-alamat", "set-logo-url"].forEach(id => {
+      if (p.logoUrl) {
+        $("logo-upload-status").classList.remove("hidden");
+        $("logo-upload-filename").textContent = isDataUrl ? "Logo aktif dari unggahan gambar" : "Logo aktif dari URL";
+      } else {
+        $("logo-upload-status").classList.add("hidden");
+      }
+
+      // Kunci input profil jika bukan Admin
+      ["set-nama-masjid", "set-slogan", "set-alamat", "set-logo-url"].forEach((id) => {
         $(id).readOnly = !isAdmin();
       });
 
-      if (!isAdmin()) return;
-
-      // Render Kategori
+      // Daftar Kategori
       const catList = $("cat-list");
-      if (!state.categories.length) {
-        catList.innerHTML = `<p class="text-xs text-gray-400">Belum ada kategori.</p>`;
+      if (state.categories.length === 0) {
+        catList.innerHTML = `<p class="text-xs text-gray-400 col-span-full">Belum ada kategori.</p>`;
       } else {
-        catList.innerHTML = state.categories.map(c => `
-          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2 h-2 rounded-full ${c.tipe === "masuk" ? "bg-emerald-600" : "bg-red-600"}"></span>
-              <span class="text-xs sm:text-sm font-medium text-gray-800 truncate">${escapeHtml(c.nama)}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full ${c.tipe === "masuk" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}">${c.tipe}</span>
+        catList.innerHTML = state.categories.map((c) => `
+          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50/70">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full ${c.tipe === "masuk" ? "bg-emerald-600" : "bg-red-600"}"></span>
+              <span class="text-xs sm:text-sm font-semibold text-gray-800">${c.nama}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full ${c.tipe === "masuk" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}">${c.tipe === "masuk" ? "Masuk" : "Keluar"}</span>
             </div>
-            <button data-del-cat="${c.id}" class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition">
+            <button data-del-cat="${c.id}" class="p-1.5 rounded-lg hover:bg-red-100 text-red-600 transition" title="Hapus Kategori">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </div>
         `).join("");
 
-        catList.querySelectorAll("[data-del-cat]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const c = state.categories.find(x => x.id === btn.dataset.delCat);
-            if (!c) return;
-            openConfirm(`Hapus kategori "${c.nama}"?`, async () => {
-              try {
-                if (!IS_PREVIEW) await deleteDoc(doc(db, "categories", c.id));
-                state.categories = state.categories.filter(x => x.id !== c.id);
-                populateTxCategoryFilter();
-                renderSettings();
-                showToast("Kategori dihapus.");
-              } catch (err) {
-                showToast("Gagal menghapus kategori: " + err.message, "error");
-              }
-            });
-          });
+        catList.querySelectorAll("[data-del-cat]").forEach((btn) => {
+          btn.addEventListener("click", () => deleteCategory(btn.dataset.delCat));
         });
       }
 
-      // Render Users
-      const uTbody = $("user-table-tbody");
-      if (!state.users.length) {
-        uTbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-xs text-gray-400">Belum ada akun pengurus/jamaah.</td></tr>`;
+      // Daftar Akun Users
+      const userTbody = $("user-table-tbody");
+      if (state.users.length === 0) {
+        userTbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-gray-400 text-xs">Belum ada akun pengurus/jamaah.</td></tr>`;
       } else {
-        uTbody.innerHTML = state.users.map(u => `
+        userTbody.innerHTML = state.users.map((u) => `
           <tr>
-            <td class="px-4 py-2.5 font-medium text-gray-900">${escapeHtml(u.namaLengkap)}</td>
-            <td class="px-4 py-2.5 text-gray-600">${escapeHtml(u.username)}</td>
-            <td class="px-4 py-2.5 capitalize text-xs">${escapeHtml(u.role)}</td>
-            <td class="px-4 py-2.5">
-              <button data-toggle-user="${u.id}" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${u.status === "aktif" ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"}">
+            <td class="px-4 py-3 font-medium text-gray-900">${u.namaLengkap || "-"}</td>
+            <td class="px-4 py-3 text-gray-600 font-mono text-xs">${u.username}</td>
+            <td class="px-4 py-3 capitalize text-gray-700">${u.role}</td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${u.status === "aktif" ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"}">
                 ${u.status}
-              </button>
+              </span>
             </td>
-            <td class="px-4 py-2.5 text-center">
-              <button data-del-user="${u.id}" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <td class="px-4 py-3 text-center whitespace-nowrap">
+              <button data-toggle-user="${u.id}" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-semibold mr-1">
+                ${u.status === "aktif" ? "Nonaktifkan" : "Aktifkan"}
+              </button>
+              <button data-del-user="${u.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">
+                Hapus
               </button>
             </td>
           </tr>
         `).join("");
 
-        uTbody.querySelectorAll("[data-toggle-user]").forEach(btn => {
-          btn.addEventListener("click", async () => {
-            const u = state.users.find(x => x.id === btn.dataset.toggleUser);
-            if (!u) return;
-            const nextStatus = u.status === "aktif" ? "nonaktif" : "aktif";
-            try {
-              if (!IS_PREVIEW) await updateDoc(doc(db, "users", u.id), { status: nextStatus });
-              u.status = nextStatus;
-              renderSettings();
-              showToast(`Status akun ${u.username} diubah menjadi ${nextStatus}.`);
-            } catch (err) {
-              showToast("Gagal mengubah status: " + err.message, "error");
-            }
-          });
+        userTbody.querySelectorAll("[data-toggle-user]").forEach((btn) => {
+          btn.addEventListener("click", () => toggleUserStatus(btn.dataset.toggleUser));
         });
-
-        uTbody.querySelectorAll("[data-del-user]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const u = state.users.find(x => x.id === btn.dataset.delUser);
-            if (!u) return;
-            openConfirm(`Hapus akun "${u.namaLengkap}" (${u.username})?`, async () => {
-              try {
-                if (!IS_PREVIEW) await deleteDoc(doc(db, "users", u.id));
-                state.users = state.users.filter(x => x.id !== u.id);
-                renderSettings();
-                showToast("Akun berhasil dihapus.");
-              } catch (err) {
-                showToast("Gagal menghapus akun: " + err.message, "error");
-              }
-            });
-          });
+        userTbody.querySelectorAll("[data-del-user]").forEach((btn) => {
+          btn.addEventListener("click", () => deleteUserAccount(btn.dataset.delUser));
         });
       }
-
       lucide.createIcons();
     }
 
-    $("set-logo-url").addEventListener("input", (e) => {
-      const val = e.target.value.trim();
-      if (val) {
-        uploadedLogoDataUrl = "";
-        updateLogoUploadStatusUI();
+    // Upload Logo Drag & Drop + Kompresi
+    function handleLogoFile(file) {
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        showToast("Ukuran gambar maksimal 2MB.", "error");
+        return;
       }
-      applyLogo("set-logo-preview", "set-logo-icon", val || uploadedLogoDataUrl);
-    });
-
-    const logoDropzone = $("logo-dropzone");
-    const logoFileInput = $("set-logo-file");
-
-    if (logoDropzone && logoFileInput) {
-      logoDropzone.addEventListener("click", () => {
-        if (isAdmin()) logoFileInput.click();
-      });
-
-      logoFileInput.addEventListener("change", (e) => {
-        const file = e.target.files?.[0];
-        if (file) handleLogoFileSelected(file);
-      });
-
-      ["dragenter", "dragover"].forEach(evtName => {
-        logoDropzone.addEventListener(evtName, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (!isAdmin()) return;
-          logoDropzone.classList.add("border-emeraldBrand", "bg-emerald-50/70", "ring-2", "ring-emeraldBrand/20");
-        });
-      });
-
-      ["dragleave", "drop"].forEach(evtName => {
-        logoDropzone.addEventListener(evtName, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          logoDropzone.classList.remove("border-emeraldBrand", "bg-emerald-50/70", "ring-2", "ring-emeraldBrand/20");
-        });
-      });
-
-      logoDropzone.addEventListener("drop", (e) => {
-        if (!isAdmin()) return;
-        const file = e.dataTransfer?.files?.[0];
-        if (file) handleLogoFileSelected(file);
-      });
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 256;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          pendingLogoDataUrl = canvas.toDataURL("image/webp", 0.85);
+          $("set-logo-url").value = "";
+          applyLogo("set-logo-preview", "set-logo-icon", pendingLogoDataUrl);
+          $("logo-upload-status").classList.remove("hidden");
+          $("logo-upload-filename").textContent = `Siap disimpan: ${file.name}`;
+          showToast("Gambar logo siap. Klik Simpan Profil Masjid.");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
+    const dropzone = $("logo-dropzone");
+    dropzone.addEventListener("click", () => $("set-logo-file").click());
+    $("set-logo-file").addEventListener("change", (e) => handleLogoFile(e.target.files?.[0]));
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("border-emeraldBrand", "bg-emerald-50/70");
+    });
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("border-emeraldBrand", "bg-emerald-50/70");
+    });
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("border-emeraldBrand", "bg-emerald-50/70");
+      handleLogoFile(e.dataTransfer.files?.[0]);
+    });
+
+    $("set-logo-url").addEventListener("input", () => {
+      const url = $("set-logo-url").value.trim();
+      if (url) {
+        pendingLogoDataUrl = "";
+        applyLogo("set-logo-preview", "set-logo-icon", url);
+        $("logo-upload-status").classList.remove("hidden");
+        $("logo-upload-filename").textContent = "Pratinjau dari URL gambar";
+      }
+    });
+
     $("btn-clear-logo").addEventListener("click", () => {
-      if (!isAdmin()) return;
-      uploadedLogoDataUrl = "";
+      pendingLogoDataUrl = "";
       $("set-logo-url").value = "";
       $("set-logo-file").value = "";
-      updateLogoUploadStatusUI();
       applyLogo("set-logo-preview", "set-logo-icon", "");
-      showToast("Logo dikosongkan. Klik 'Simpan Profil Masjid' untuk menyimpan perubahan.", "info");
+      $("logo-upload-status").classList.add("hidden");
+      showToast("Logo dikosongkan. Klik Simpan Profil Masjid untuk menerapkan.", "info");
     });
 
     $("profile-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!isAdmin()) return;
-      const finalLogoUrl = uploadedLogoDataUrl || $("set-logo-url").value.trim();
+      const finalLogo = pendingLogoDataUrl || $("set-logo-url").value.trim();
       const payload = {
         namaMasjid: $("set-nama-masjid").value.trim(),
         slogan: $("set-slogan").value.trim(),
         alamat: $("set-alamat").value.trim(),
-        logoUrl: finalLogoUrl,
+        logoUrl: finalLogo,
         updatedAt: new Date().toISOString()
       };
       try {
@@ -4258,15 +4021,15 @@
         }
         state.profile = { ...state.profile, ...payload };
         updateBrandUI();
-        if (finalLogoUrl.startsWith("data:image/")) {
-          updateLogoUploadStatusUI("Logo aktif dari unggahan gambar");
-        }
-        showToast("Profil masjid berhasil disimpan.");
+        renderSettings();
+        showToast("Profil & logo masjid berhasil disimpan.");
       } catch (err) {
-        showToast("Gagal menyimpan profil: " + err.message, "error");
+        console.error(err);
+        showToast("Gagal menyimpan profil masjid.", "error");
       }
     });
 
+    // Kategori Form
     $("cat-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!isAdmin()) return;
@@ -4286,20 +4049,37 @@
           const ref = await addDoc(collection(db, "categories"), payload);
           state.categories.push({ id: ref.id, ...payload });
         }
-        $("cat-form").reset();
-        populateTxCategoryFilter();
+        $("cat-nama").value = "";
         renderSettings();
-        showToast("Kategori baru ditambahkan.");
+        showToast("Kategori kas ditambahkan.");
       } catch (err) {
-        showToast("Gagal menambah kategori: " + err.message, "error");
+        console.error(err);
+        showToast("Gagal menambahkan kategori.", "error");
       }
     });
 
+    function deleteCategory(id) {
+      const cat = state.categories.find((c) => c.id === id);
+      if (!cat) return;
+      openConfirm(`Hapus kategori "${cat.nama}"?`, async () => {
+        try {
+          if (!IS_PREVIEW) await deleteDoc(doc(db, "categories", id));
+          state.categories = state.categories.filter((c) => c.id !== id);
+          renderSettings();
+          showToast("Kategori dihapus.");
+        } catch (err) {
+          console.error(err);
+          showToast("Gagal menghapus kategori.", "error");
+        }
+      });
+    }
+
+    // User Account Form
     $("user-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!isAdmin()) return;
       const username = $("usr-username").value.trim();
-      if (state.users.some(u => u.username === username)) {
+      if (state.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
         showToast("Username sudah digunakan.", "error");
         return;
       }
@@ -4320,26 +4100,49 @@
         }
         $("user-form").reset();
         renderSettings();
-        showToast("Akun pengurus/jamaah berhasil ditambahkan.");
+        showToast("Akun berhasil dibuat.");
       } catch (err) {
-        showToast("Gagal menambah akun: " + err.message, "error");
+        console.error(err);
+        showToast("Gagal membuat akun.", "error");
       }
     });
 
-    // ==================== HELPER ESCAPE & CLOSE MODALS ====================
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+    async function toggleUserStatus(id) {
+      const u = state.users.find((x) => x.id === id);
+      if (!u) return;
+      const nextStatus = u.status === "aktif" ? "nonaktif" : "aktif";
+      try {
+        if (!IS_PREVIEW) await updateDoc(doc(db, "users", id), { status: nextStatus });
+        u.status = nextStatus;
+        renderSettings();
+        showToast(`Status akun ${u.username} diubah menjadi ${nextStatus}.`);
+      } catch (err) {
+        console.error(err);
+        showToast("Gagal mengubah status akun.", "error");
+      }
     }
 
-    document.querySelectorAll("[data-close-modal]").forEach(btn => {
+    function deleteUserAccount(id) {
+      const u = state.users.find((x) => x.id === id);
+      if (!u) return;
+      openConfirm(`Hapus akun "${u.namaLengkap}" (${u.username})?`, async () => {
+        try {
+          if (!IS_PREVIEW) await deleteDoc(doc(db, "users", id));
+          state.users = state.users.filter((x) => x.id !== id);
+          renderSettings();
+          showToast("Akun dihapus.");
+        } catch (err) {
+          console.error(err);
+          showToast("Gagal menghapus akun.", "error");
+        }
+      });
+    }
+
+    // ==================== MODAL CLOSE HANDLERS ====================
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const target = $(btn.dataset.closeModal);
-        if (target) target.classList.add("hidden");
+        const modal = $(btn.dataset.closeModal);
+        if (modal) modal.classList.add("hidden");
       });
     });
 
@@ -4348,6 +4151,7 @@
       initPreviewData();
     }
     setupLoginUI();
+    loadPublicProfile();
   </script>
 </body>
 </html>
