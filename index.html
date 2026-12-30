@@ -136,6 +136,60 @@
       box-shadow: 0 8px 20px -4px rgba(15, 81, 50, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.45);
     }
 
+    /* Animasi Panel Menu Keseluruhan (Khusus HP) */
+    #mob-menu-overlay {
+      transition: opacity 0.26s ease, visibility 0.26s ease;
+    }
+    #mob-menu-overlay.mob-overlay-closed {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #mob-menu-overlay.mob-overlay-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    #mob-menu-sheet {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+    }
+    #mob-menu-overlay.mob-overlay-closed #mob-menu-sheet {
+      transform: translateY(22px) scale(0.96);
+      opacity: 0;
+    }
+    #mob-menu-overlay.mob-overlay-open #mob-menu-sheet {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Kartu Menu Aktif pada Panel Menu HP */
+    .mob-sheet-item-active {
+      background-color: #0B1A16 !important;
+      border-color: #0B1A16 !important;
+      color: #6EE7B7 !important;
+      box-shadow: 0 12px 24px -6px rgba(11, 26, 22, 0.45) !important;
+      transform: translateY(-2px);
+    }
+    .mob-sheet-item-active .mob-sheet-icon-wrap {
+      background-color: rgba(255, 255, 255, 0.12) !important;
+      color: #34D399 !important;
+    }
+
+    /* Animasi Perpindahan Halaman / Menu */
+    @keyframes pageTransitionIn {
+      0% {
+        opacity: 0;
+        transform: translateY(12px) scale(0.992);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .page-animate {
+      animation: pageTransitionIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
     /* Reset frame/padding bawaan template Blogger pada elemen foto/logo */
     #kas-masjid-root img {
       padding: 0 !important;
@@ -158,6 +212,74 @@
       height: 100% !important;
       object-fit: cover !important;
       border-radius: 0 !important;
+    }
+
+    /* Reset CSS tabel bawaan template Blogger agar tidak merusak struktur tabel */
+    #kas-masjid-root .overflow-x-auto {
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #kas-masjid-root table {
+      display: table !important;
+      width: 100% !important;
+      margin: 0 !important;
+      border-collapse: collapse !important;
+      border-spacing: 0 !important;
+      table-layout: auto !important;
+      background-color: transparent !important;
+    }
+
+    #kas-masjid-root thead {
+      display: table-header-group !important;
+    }
+
+    #kas-masjid-root tbody {
+      display: table-row-group !important;
+    }
+
+    #kas-masjid-root tr {
+      display: table-row !important;
+    }
+
+    #kas-masjid-root th,
+    #kas-masjid-root td {
+      display: table-cell !important;
+      vertical-align: middle !important;
+      box-sizing: border-box !important;
+      word-break: normal !important;
+      overflow-wrap: break-word !important;
+    }
+
+    #kas-masjid-root th {
+      white-space: nowrap !important;
+    }
+
+    /* Optimasi kerapian tabel khusus pengguna HP (< 768px) */
+    @media (max-width: 767px) {
+      #kas-masjid-root .page-section {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      #kas-masjid-root .overflow-x-auto > table {
+        min-width: 560px !important;
+      }
+
+      #kas-masjid-root th {
+        padding: 0.65rem 0.75rem !important;
+        font-size: 11px !important;
+        line-height: 1.3 !important;
+      }
+
+      #kas-masjid-root td {
+        padding: 0.7rem 0.75rem !important;
+        font-size: 12px !important;
+        line-height: 1.45 !important;
+      }
     }
 
     /* Aturan Cetak (Print / PDF) Hemat Tinta Hitam-Putih kecuali Logo Masjid */
@@ -1073,31 +1195,28 @@
                       <div id="logo-dropzone"
                         class="relative flex flex-col items-center justify-center gap-1.5 p-4 rounded-xl border-2 border-dashed border-gray-300 hover:border-emeraldBrand bg-canvasLight/70 hover:bg-emerald-50/40 text-center cursor-pointer transition">
                         <input id="set-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
-                        <div class="w-9 h-9 rounded-xl bg-emerald-100/80 text-emeraldBrand flex items-center justify-center">
+                        <div class="w-9 h-9 rounded-full bg-emerald-100/80 text-emeraldBrand flex items-center justify-center">
                           <i data-lucide="upload-cloud" class="w-5 h-5"></i>
                         </div>
-                        <p class="text-xs font-semibold text-gray-700">
-                          Seret & lepaskan gambar logo di sini, atau <span class="text-emeraldBrand underline">pilih file</span>
-                        </p>
-                        <p class="text-[11px] text-gray-500">Format PNG, JPG, WebP, SVG (Maks. 2MB • otomatis dikompresi)</p>
+                        <p class="text-xs font-semibold text-gray-700">Seret & lepaskan gambar logo di sini, atau klik untuk memilih</p>
+                        <p class="text-[11px] text-gray-400">Format PNG, JPG, WebP, atau SVG (Maks. 2MB)</p>
                       </div>
 
-                      <!-- Status Logo Terunggah + Tombol Hapus -->
+                      <!-- Status Logo Terunggah -->
                       <div id="logo-upload-status" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
-                        <span class="flex items-center gap-1.5 truncate font-medium">
-                          <i data-lucide="image-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                          <span id="logo-upload-filename" class="truncate">Gambar logo siap digunakan</span>
+                        <span class="flex items-center gap-1.5 min-w-0">
+                          <i data-lucide="image" class="w-3.5 h-3.5 shrink-0 text-emerald-600"></i>
+                          <span id="logo-upload-filename" class="truncate font-medium">Logo aktif dari unggahan gambar</span>
                         </span>
-                        <button type="button" id="btn-clear-logo"
-                          class="px-2.5 py-1 rounded-lg bg-white hover:bg-red-50 text-red-600 border border-red-200 text-[11px] font-semibold transition shrink-0">
+                        <button type="button" id="btn-clear-logo" class="px-2.5 py-1 rounded-lg bg-white hover:bg-red-50 text-red-600 border border-red-200 text-[11px] font-semibold shrink-0 transition">
                           Hapus Logo
                         </button>
                       </div>
                     </div>
                   </div>
-                  <div class="pt-1 admin-only">
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emeraldBrand hover:bg-emeraldHover text-white text-xs sm:text-sm font-semibold transition">
-                      Simpan Profil Masjid
+                  <div class="admin-only pt-2 flex justify-end">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emeraldBrand hover:bg-emeraldHover text-white text-xs sm:text-sm font-semibold shadow-sm transition inline-flex items-center gap-2">
+                      <i data-lucide="save" class="w-4 h-4"></i> Simpan Profil Masjid
                     </button>
                   </div>
                 </div>
@@ -1106,45 +1225,58 @@
 
             <!-- Manajemen Kategori Kas (Admin Only) -->
             <div class="admin-only bg-white rounded-2xl p-5 sm:p-6 border border-gray-200/80 shadow-sm space-y-4">
-              <h3 class="font-bold text-base text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
-                <i data-lucide="tags" class="w-4 h-4 text-emeraldBrand"></i> Manajemen Kategori Kas
-              </h3>
-              <form id="cat-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                <input id="cat-nama" type="text" required placeholder="Nama kategori (mis. Infaq Jumat, Listrik)"
-                  class="sm:col-span-6 px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emeraldBrand" />
-                <select id="cat-tipe" class="sm:col-span-3 px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white">
+              <div class="border-b border-gray-100 pb-3">
+                <h3 class="font-bold text-base text-gray-900 flex items-center gap-2">
+                  <i data-lucide="tags" class="w-4 h-4 text-emeraldBrand"></i> Kategori Pos Kas
+                </h3>
+                <p class="text-xs text-gray-500 mt-0.5">Kelola kategori pemasukan dan pengeluaran kas masjid</p>
+              </div>
+
+              <form id="cat-form" class="flex flex-col sm:flex-row gap-2.5">
+                <input id="cat-nama" type="text" required placeholder="Nama kategori baru (misal: Zakat Fitrah, Kebersihan)"
+                  class="flex-1 px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+                <select id="cat-tipe" class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:border-emeraldBrand">
                   <option value="masuk">Pemasukan</option>
                   <option value="keluar">Pengeluaran</option>
                 </select>
-                <button type="submit" class="sm:col-span-3 px-4 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldHover text-white text-sm font-semibold transition">
-                  + Tambah Kategori
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldHover text-white text-xs sm:text-sm font-semibold transition shrink-0">
+                  + Tambah
                 </button>
               </form>
+
               <div id="cat-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
             </div>
 
-            <!-- Manajemen Akun User/Pengurus (Admin Only) -->
+            <!-- Manajemen Akun Pengurus & Jamaah (Admin Only) -->
             <div class="admin-only bg-white rounded-2xl p-5 sm:p-6 border border-gray-200/80 shadow-sm space-y-4">
-              <h3 class="font-bold text-base text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
-                <i data-lucide="user-cog" class="w-4 h-4 text-emeraldBrand"></i> Manajemen Akun Pengurus / Jamaah
-              </h3>
-              <form id="user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                <input id="usr-nama" type="text" required placeholder="Nama Lengkap" class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm" />
-                <input id="usr-username" type="text" required placeholder="Username" class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm" />
-                <input id="usr-password" type="text" required placeholder="Password" class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm" />
-                <select id="usr-role" class="px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white">
+              <div class="border-b border-gray-100 pb-3">
+                <h3 class="font-bold text-base text-gray-900 flex items-center gap-2">
+                  <i data-lucide="user-cog" class="w-4 h-4 text-emeraldBrand"></i> Manajemen Akun Pengurus & Jamaah
+                </h3>
+                <p class="text-xs text-gray-500 mt-0.5">Akun ini digunakan untuk login pada tab Jamaah (validasi Firestore)</p>
+              </div>
+
+              <form id="user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <input id="usr-nama" type="text" required placeholder="Nama Lengkap"
+                  class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+                <input id="usr-username" type="text" required placeholder="Username"
+                  class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+                <input id="usr-password" type="text" required placeholder="Password"
+                  class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+                <select id="usr-role" class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:border-emeraldBrand">
                   <option value="pengurus">Pengurus</option>
                   <option value="jamaah">Jamaah</option>
                 </select>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldHover text-white text-sm font-semibold transition">
-                  + Tambah Akun
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldHover text-white text-xs sm:text-sm font-semibold transition">
+                  + Buat Akun
                 </button>
               </form>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
-                  <thead class="bg-gray-50 text-[11px] uppercase text-gray-500">
+
+              <div class="overflow-x-auto border border-gray-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead class="bg-gray-50 text-gray-500 uppercase text-[11px]">
                     <tr>
-                      <th class="px-4 py-2.5">Nama</th>
+                      <th class="px-4 py-2.5">Nama Lengkap</th>
                       <th class="px-4 py-2.5">Username</th>
                       <th class="px-4 py-2.5">Peran</th>
                       <th class="px-4 py-2.5">Status</th>
@@ -1159,37 +1291,124 @@
         </main>
       </div>
 
-      <!-- Mobile Floating Bottom Navigation Bar (< 768px) -->
+      <!-- Mobile All-Menu Floating Sheet Overlay (< 768px) -->
+      <div id="mob-menu-overlay" class="md:hidden fixed inset-0 z-40 mob-overlay-closed flex flex-col justify-end px-3 pb-[92px] no-print">
+        <!-- Backdrop Blur -->
+        <div id="mob-menu-backdrop" class="absolute inset-0 bg-slate-900/45 backdrop-blur-[3px]"></div>
+
+        <!-- Floating White Menu Card -->
+        <div id="mob-menu-sheet" class="relative z-10 w-full max-w-md mx-auto bg-white rounded-[28px] shadow-2xl border border-slate-200/80 overflow-hidden">
+          <!-- Header Profil & Tombol Tutup -->
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-full bg-emeraldDark border-2 border-emeraldBrand photo-frame flex items-center justify-center overflow-hidden shrink-0">
+                <img id="mob-sheet-logo-img" src="" alt="Logo Masjid" class="hidden w-full h-full object-cover" />
+                <i id="mob-sheet-logo-icon" data-lucide="landmark" class="w-5 h-5 text-goldAccent"></i>
+              </div>
+              <div class="min-w-0">
+                <p id="mob-sheet-user-name" class="font-display font-bold text-sm text-slate-900 uppercase tracking-tight truncate">ADMIN</p>
+                <p id="mob-sheet-user-meta" class="text-[11px] font-medium text-slate-500 truncate">ADMIN • 6 Menu Tersedia</p>
+              </div>
+            </div>
+            <button type="button" id="btn-mob-sheet-close" aria-label="Tutup menu"
+              class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-500 flex items-center justify-center transition active:scale-90 shrink-0">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Grid Keseluruhan Menu (6 Menu Sidebar) -->
+          <div class="p-4 grid grid-cols-3 gap-3 max-h-[55vh] overflow-y-auto custom-scroll">
+            <button type="button" data-nav="dashboard"
+              class="mob-sheet-item flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-800 shadow-sm transition-all duration-200 active:scale-95">
+              <span class="mob-sheet-icon-wrap w-10 h-10 rounded-xl bg-emerald-50/70 text-emeraldBrand flex items-center justify-center transition">
+                <i data-lucide="layout-grid" class="w-5 h-5"></i>
+              </span>
+              <span class="text-xs font-semibold text-center leading-tight">Dashboard</span>
+            </button>
+
+            <button type="button" data-nav="master-data"
+              class="mob-sheet-item flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-800 shadow-sm transition-all duration-200 active:scale-95">
+              <span class="mob-sheet-icon-wrap w-10 h-10 rounded-xl bg-emerald-50/70 text-emeraldBrand flex items-center justify-center transition">
+                <i data-lucide="database" class="w-5 h-5"></i>
+              </span>
+              <span class="text-xs font-semibold text-center leading-tight">Master Data</span>
+            </button>
+
+            <button type="button" data-nav="transaksi"
+              class="mob-sheet-item flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-800 shadow-sm transition-all duration-200 active:scale-95">
+              <span class="mob-sheet-icon-wrap w-10 h-10 rounded-xl bg-emerald-50/70 text-emeraldBrand flex items-center justify-center transition">
+                <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+              </span>
+              <span class="text-xs font-semibold text-center leading-tight">Transaksi Kas</span>
+            </button>
+
+            <button type="button" data-nav="laporan"
+              class="mob-sheet-item flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-800 shadow-sm transition-all duration-200 active:scale-95">
+              <span class="mob-sheet-icon-wrap w-10 h-10 rounded-xl bg-emerald-50/70 text-emeraldBrand flex items-center justify-center transition">
+                <i data-lucide="file-bar-chart-2" class="w-5 h-5"></i>
+              </span>
+              <span class="text-xs font-semibold text-center leading-tight">Laporan</span>
+            </button>
+
+            <button type="button" data-nav="donatur"
+              class="mob-sheet-item flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-800 shadow-sm transition-all duration-200 active:scale-95">
+              <span class="mob-sheet-icon-wrap w-10 h-10 rounded-xl bg-emerald-50/70 text-emeraldBrand flex items-center justify-center transition">
+                <i data-lucide="users" class="w-5 h-5"></i>
+              </span>
+              <span class="text-xs font-semibold text-center leading-tight">Data Donatur</span>
+            </button>
+
+            <button type="button" data-nav="pengaturan"
+              class="mob-sheet-item flex flex-col items-center justify-center gap-2 p-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-800 shadow-sm transition-all duration-200 active:scale-95">
+              <span class="mob-sheet-icon-wrap w-10 h-10 rounded-xl bg-emerald-50/70 text-emeraldBrand flex items-center justify-center transition">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+              </span>
+              <span class="text-xs font-semibold text-center leading-tight">Pengaturan</span>
+            </button>
+          </div>
+
+          <!-- Footer Keluar Aplikasi -->
+          <div class="px-4 py-3.5 border-t border-slate-100 bg-slate-50/60">
+            <button type="button" id="btn-mob-sheet-logout"
+              class="w-full py-2 rounded-xl text-rose-600 hover:bg-rose-50 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span>Keluar Aplikasi</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Floating Bottom Navigation Bar (< 768px) — 5 Menu Utama -->
       <nav aria-label="Navigasi Mobile"
-        class="md:hidden fixed bottom-3.5 left-3 right-3 z-50 mob-nav-pill rounded-full px-2 py-2 flex items-center justify-between gap-0.5 ring-1 ring-slate-900/5 no-print">
+        class="md:hidden fixed bottom-3.5 left-3 right-3 z-50 mob-nav-pill rounded-full px-3 py-2 flex items-center justify-between gap-1 ring-1 ring-slate-900/5 no-print">
         <button type="button" data-nav="dashboard"
-          class="mob-nav-btn flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1 rounded-full text-slate-400 hover:text-slate-600 text-[10px] font-medium transition-all duration-200">
-          <i data-lucide="home" class="w-[19px] h-[19px]"></i>
+          class="mob-nav-btn flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1 rounded-full text-slate-400 hover:text-slate-600 text-[10px] font-medium transition-all duration-200 active:scale-95">
+          <i data-lucide="layout-grid" class="w-5 h-5"></i>
           <span class="truncate leading-tight">Beranda</span>
         </button>
         <button type="button" data-nav="master-data"
-          class="mob-nav-btn flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1 rounded-full text-slate-400 hover:text-slate-600 text-[10px] font-medium transition-all duration-200">
-          <i data-lucide="database" class="w-[19px] h-[19px]"></i>
+          class="mob-nav-btn flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1 rounded-full text-slate-400 hover:text-slate-600 text-[10px] font-medium transition-all duration-200 active:scale-95">
+          <i data-lucide="database" class="w-5 h-5"></i>
           <span class="truncate leading-tight">Master</span>
         </button>
-        <button type="button" data-nav="transaksi" title="Transaksi Kas" aria-label="Transaksi Kas"
-          class="mob-nav-btn mob-nav-orb w-12 h-12 -my-1 mx-0.5 rounded-full shrink-0 flex items-center justify-center text-white ring-2 ring-white/90 transition-all duration-200 active:scale-95">
+        <button type="button" id="btn-mob-menu-toggle" aria-label="Buka semua menu" aria-expanded="false"
+          class="mob-nav-orb w-14 h-14 -my-2 mx-1 rounded-full shrink-0 flex items-center justify-center text-white ring-4 ring-white transition-all duration-300 active:scale-90">
+          <span id="mob-orb-icon-open" class="flex items-center justify-center transition-transform duration-300">
+            <i data-lucide="grid-2x2" class="w-6 h-6"></i>
+          </span>
+          <span id="mob-orb-icon-close" class="hidden flex items-center justify-center transition-transform duration-300">
+            <i data-lucide="x" class="w-6 h-6"></i>
+          </span>
+        </button>
+        <button type="button" data-nav="transaksi"
+          class="mob-nav-btn flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1 rounded-full text-slate-400 hover:text-slate-600 text-[10px] font-medium transition-all duration-200 active:scale-95">
           <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+          <span class="truncate leading-tight">Transaksi</span>
         </button>
         <button type="button" data-nav="laporan"
-          class="mob-nav-btn flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1 rounded-full text-slate-400 hover:text-slate-600 text-[10px] font-medium transition-all duration-200">
-          <i data-lucide="file-bar-chart-2" class="w-[19px] h-[19px]"></i>
+          class="mob-nav-btn flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1 rounded-full text-slate-400 hover:text-slate-600 text-[10px] font-medium transition-all duration-200 active:scale-95">
+          <i data-lucide="file-bar-chart-2" class="w-5 h-5"></i>
           <span class="truncate leading-tight">Laporan</span>
-        </button>
-        <button type="button" data-nav="donatur"
-          class="mob-nav-btn flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1 rounded-full text-slate-400 hover:text-slate-600 text-[10px] font-medium transition-all duration-200">
-          <i data-lucide="users" class="w-[19px] h-[19px]"></i>
-          <span class="truncate leading-tight">Donatur</span>
-        </button>
-        <button type="button" data-nav="pengaturan"
-          class="mob-nav-btn flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1 rounded-full text-slate-400 hover:text-slate-600 text-[10px] font-medium transition-all duration-200">
-          <i data-lucide="settings" class="w-[19px] h-[19px]"></i>
-          <span class="truncate leading-tight">Setelan</span>
         </button>
       </nav>
     </div>
@@ -1811,6 +2030,8 @@
       $("sidebar-user-name").textContent = state.currentUser.nama || "Pengguna";
       $("sidebar-user-role").textContent = roleLabel;
       $("mobile-user-role").textContent = roleLabel;
+      $("mob-sheet-user-name").textContent = (state.currentUser.nama || "Pengguna").toUpperCase();
+      $("mob-sheet-user-meta").textContent = `${roleLabel.toUpperCase()} • 6 Menu Tersedia`;
 
       document.querySelectorAll(".admin-only").forEach(el => {
         el.classList.toggle("hidden", !isAdmin());
@@ -1823,10 +2044,46 @@
     }
 
     // ==================== NAVIGASI ====================
+    let isMobMenuOpen = false;
+
+    function setMobileMenuOpen(open) {
+      isMobMenuOpen = !!open;
+      const overlay = $("mob-menu-overlay");
+      const toggleBtn = $("btn-mob-menu-toggle");
+      const iconOpen = $("mob-orb-icon-open");
+      const iconClose = $("mob-orb-icon-close");
+      if (!overlay || !toggleBtn) return;
+
+      overlay.classList.toggle("mob-overlay-open", isMobMenuOpen);
+      overlay.classList.toggle("mob-overlay-closed", !isMobMenuOpen);
+      toggleBtn.setAttribute("aria-expanded", String(isMobMenuOpen));
+      toggleBtn.classList.toggle("rotate-90", isMobMenuOpen);
+      if (iconOpen && iconClose) {
+        iconOpen.classList.toggle("hidden", isMobMenuOpen);
+        iconClose.classList.toggle("hidden", !isMobMenuOpen);
+      }
+    }
+
+    $("btn-mob-menu-toggle").addEventListener("click", () => setMobileMenuOpen(!isMobMenuOpen));
+    $("btn-mob-sheet-close").addEventListener("click", () => setMobileMenuOpen(false));
+    $("mob-menu-backdrop").addEventListener("click", () => setMobileMenuOpen(false));
+    $("btn-mob-sheet-logout").addEventListener("click", () => {
+      setMobileMenuOpen(false);
+      handleLogout();
+    });
+
     function navigateTo(page) {
       state.activePage = page;
+      setMobileMenuOpen(false);
+
       document.querySelectorAll(".page-section").forEach(sec => {
-        sec.classList.toggle("hidden", sec.id !== `page-${page}`);
+        const isTarget = sec.id === `page-${page}`;
+        sec.classList.toggle("hidden", !isTarget);
+        sec.classList.remove("page-animate");
+        if (isTarget) {
+          void sec.offsetWidth; // trigger reflow agar animasi perpindahan selalu berjalan mulus
+          sec.classList.add("page-animate");
+        }
       });
 
       document.querySelectorAll(".nav-btn").forEach(btn => {
@@ -1834,18 +2091,18 @@
         btn.classList.toggle("nav-item-active", active);
       });
 
-      document.querySelectorAll(".mob-nav-btn").forEach(btn => {
+      document.querySelectorAll(".mob-nav-btn[data-nav]").forEach(btn => {
         const active = btn.dataset.nav === page;
-        if (btn.classList.contains("mob-nav-orb")) {
-          btn.classList.toggle("ring-goldAccent", active);
-          btn.classList.toggle("ring-white/90", !active);
-          btn.classList.toggle("scale-105", active);
-        } else {
-          btn.classList.toggle("text-emeraldBrand", active);
-          btn.classList.toggle("font-semibold", active);
-          btn.classList.toggle("text-slate-400", !active);
-          btn.classList.toggle("font-medium", !active);
-        }
+        btn.classList.toggle("text-emeraldBrand", active);
+        btn.classList.toggle("font-semibold", active);
+        btn.classList.toggle("-translate-y-0.5", active);
+        btn.classList.toggle("text-slate-400", !active);
+        btn.classList.toggle("font-medium", !active);
+      });
+
+      document.querySelectorAll(".mob-sheet-item[data-nav]").forEach(btn => {
+        const active = btn.dataset.nav === page;
+        btn.classList.toggle("mob-sheet-item-active", active);
       });
 
       $("main-scroll").scrollTop = 0;
@@ -1861,7 +2118,7 @@
       lucide.createIcons();
     }
 
-    document.querySelectorAll(".nav-btn, .mob-nav-btn").forEach(btn => {
+    document.querySelectorAll(".nav-btn, .mob-nav-btn[data-nav], .mob-sheet-item[data-nav]").forEach(btn => {
       btn.addEventListener("click", () => navigateTo(btn.dataset.nav));
     });
 
@@ -1903,6 +2160,7 @@
       applyLogo("login-logo-img", "login-logo-icon", p.logoUrl);
       applyLogo("sidebar-logo-img", "sidebar-logo-icon", p.logoUrl);
       applyLogo("mobile-logo-img", "mobile-logo-icon", p.logoUrl);
+      applyLogo("mob-sheet-logo-img", "mob-sheet-logo-icon", p.logoUrl);
       applyLogo("rep-logo-img", "rep-logo-icon", p.logoUrl);
       applyLogo("set-logo-preview", "set-logo-icon", p.logoUrl);
     }
