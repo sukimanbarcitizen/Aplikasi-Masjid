@@ -984,28 +984,37 @@
                 <h2 class="font-serif text-2xl font-bold text-gray-900">Transaksi Kas Masjid</h2>
                 <p class="text-xs text-gray-500">Catatan lengkap pemasukan & pengeluaran kas masjid</p>
               </div>
-              <button id="btn-add-tx" class="admin-only px-4 py-2.5 rounded-xl bg-emeraldBrand hover:bg-emeraldHover text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
-                <i data-lucide="plus" class="w-4 h-4"></i> Catat Transaksi
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-print-tx" class="px-4 py-2.5 rounded-xl bg-emeraldDark hover:bg-emeraldBrand text-goldAccent hover:text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                  <i data-lucide="printer" class="w-4 h-4"></i> Cetak / Simpan PDF
+                </button>
+                <button id="btn-add-tx" class="admin-only px-4 py-2.5 rounded-xl bg-emeraldBrand hover:bg-emeraldHover text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Catat Transaksi
+                </button>
+              </div>
             </div>
 
             <!-- Filter Bar -->
-            <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-              <div class="lg:col-span-2 relative">
+            <div class="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+              <div class="sm:col-span-2 lg:col-span-3 relative">
                 <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
                 <input id="tx-filter-search" type="text" placeholder="Cari keterangan / PJ..."
                   class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-emeraldBrand" />
               </div>
-              <select id="tx-filter-type" class="px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-emeraldBrand">
+              <select id="tx-filter-type" class="lg:col-span-2 px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-emeraldBrand">
                 <option value="">Semua Tipe</option>
                 <option value="masuk">Pemasukan</option>
                 <option value="keluar">Pengeluaran</option>
               </select>
-              <select id="tx-filter-cat" class="px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-emeraldBrand">
+              <select id="tx-filter-cat" class="lg:col-span-2 px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-emeraldBrand">
                 <option value="">Semua Kategori</option>
               </select>
-              <select id="tx-filter-month" class="px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-emeraldBrand"></select>
-              <div class="flex gap-2">
+              <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-1.5">
+                <select id="tx-filter-month-start" title="Bulan Awal" class="w-full min-w-0 px-2.5 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-emeraldBrand"></select>
+                <span class="text-[11px] font-semibold text-gray-400 shrink-0">s/d</span>
+                <select id="tx-filter-month" title="Bulan Akhir" class="w-full min-w-0 px-2.5 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-emeraldBrand"></select>
+              </div>
+              <div class="sm:col-span-2 lg:col-span-2 flex gap-2">
                 <select id="tx-filter-year" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-emeraldBrand"></select>
                 <button id="tx-filter-reset" title="Reset Filter" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 transition shrink-0">
                   <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
@@ -1534,8 +1543,10 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">Nominal (Rp)</label>
-              <input id="iuran-nominal" type="number" min="1" required placeholder="50000"
+              <input id="iuran-nominal" type="number" min="1" list="iuran-nominal-list" required placeholder="50000"
                 class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm tabular-nums focus:outline-none focus:border-emeraldBrand" />
+              <datalist id="iuran-nominal-list"></datalist>
+              <div id="iuran-nominal-presets" class="flex flex-wrap gap-1 mt-1.5"></div>
             </div>
           </div>
           <!-- Peringatan Data Ganda Nama Jamaah -->
@@ -1545,8 +1556,10 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Keterangan</label>
-            <input id="iuran-keterangan" type="text" required placeholder="Contoh: Setoran Iuran Wajib Bulan Ini"
+            <input id="iuran-keterangan" type="text" list="iuran-keterangan-list" required placeholder="Iuran Wajib 2026"
               class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+            <datalist id="iuran-keterangan-list"></datalist>
+            <div id="iuran-keterangan-presets" class="flex flex-wrap gap-1.5 mt-1.5"></div>
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Penanggung Jawab / Penerima</label>
@@ -1741,7 +1754,11 @@
       donors: [],
       users: [],
       jamaah: [],
-      iuranWajib: []
+      iuranWajib: [],
+      iuranDefaultNominal: 50000,
+      iuranDefaultKeterangan: "Iuran Wajib 2026",
+      iuranHiddenNominals: [],
+      iuranHiddenKeterangans: []
     };
 
     // Data Dummy Minimal HANYA untuk IS_PREVIEW === true
@@ -1860,6 +1877,16 @@
         const profSnap = await getDoc(doc(db, "settings", "masjid_profile"));
         if (profSnap.exists()) {
           state.profile = { ...state.profile, ...profSnap.data() };
+        }
+
+        // 1b. Default Setoran Iuran Wajib (jika pernah disimpan)
+        const iuranDefSnap = await getDoc(doc(db, "settings", "iuran_defaults"));
+        if (iuranDefSnap.exists()) {
+          const defData = iuranDefSnap.data();
+          state.iuranDefaultNominal = Number(defData.nominal) > 0 ? Number(defData.nominal) : null;
+          state.iuranDefaultKeterangan = typeof defData.keterangan === "string" ? defData.keterangan.trim() : "";
+          state.iuranHiddenNominals = Array.isArray(defData.hiddenNominals) ? defData.hiddenNominals.map(Number).filter((n) => n > 0) : [];
+          state.iuranHiddenKeterangans = Array.isArray(defData.hiddenKeterangans) ? defData.hiddenKeterangans.map((k) => String(k).trim().toLowerCase()).filter(Boolean) : [];
         }
 
         // 2. Kategori
@@ -2247,6 +2274,7 @@
 
       const monthSelectors = [
         { id: "dash-filter-month", allowAll: false, defaultVal: curMonth },
+        { id: "tx-filter-month-start", allowAll: true, defaultVal: "" },
         { id: "tx-filter-month", allowAll: true, defaultVal: "" },
         { id: "rep-filter-month-start", allowAll: false, defaultVal: curMonth },
         { id: "rep-filter-month", allowAll: false, defaultVal: curMonth },
@@ -3015,6 +3043,216 @@
       renderIuran();
     });
 
+    const DEFAULT_IURAN_NOMINAL = 50000;
+    const DEFAULT_IURAN_KETERANGAN = "Iuran Wajib 2026";
+
+    async function saveIuranDefaults() {
+      if (IS_PREVIEW || !db || !isAdmin()) return;
+      try {
+        await setDoc(doc(db, "settings", "iuran_defaults"), {
+          nominal: state.iuranDefaultNominal || null,
+          keterangan: state.iuranDefaultKeterangan || "",
+          hiddenNominals: state.iuranHiddenNominals || [],
+          hiddenKeterangans: state.iuranHiddenKeterangans || [],
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      } catch (err) {
+        console.error("Gagal menyimpan default setoran iuran:", err);
+      }
+    }
+
+    function populateIuranInputHistory() {
+      const hiddenNomSet = new Set((state.iuranHiddenNominals || []).map(Number));
+      const hiddenKetSet = new Set((state.iuranHiddenKeterangans || []).map((k) => String(k).trim().toLowerCase()));
+
+      // Kumpulkan riwayat nominal unik (kecuali yang dihapus dari daftar)
+      const nominalSet = new Set();
+      if (!hiddenNomSet.has(DEFAULT_IURAN_NOMINAL)) nominalSet.add(DEFAULT_IURAN_NOMINAL);
+      if (Number(state.iuranDefaultNominal) > 0 && !hiddenNomSet.has(Number(state.iuranDefaultNominal))) {
+        nominalSet.add(Number(state.iuranDefaultNominal));
+      }
+      [...state.iuranWajib]
+        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+        .forEach((i) => {
+          const val = Number(i.nominal);
+          if (val > 0 && !hiddenNomSet.has(val)) nominalSet.add(val);
+        });
+      const nominalList = Array.from(nominalSet).slice(0, 8);
+
+      const nomDatalist = $("iuran-nominal-list");
+      nomDatalist.innerHTML = nominalList.map((n) => `<option value="${n}"></option>`).join("");
+
+      const nomPresets = $("iuran-nominal-presets");
+      if (nominalList.length === 0) {
+        nomPresets.innerHTML = `<span class="w-full text-[10px] text-slate-400">Belum ada pilihan tersimpan. Ketik manual lalu simpan untuk menambah.</span>`;
+      } else {
+        nomPresets.innerHTML = `
+          <span class="w-full text-[10px] text-slate-400">Centang untuk dijadikan default (atau klik × untuk hapus dari daftar):</span>
+          ${nominalList.map((n) => {
+            const isChecked = Number(state.iuranDefaultNominal) === n;
+            return `
+              <div class="inline-flex items-center rounded-lg border text-[11px] font-medium tabular-nums transition ${
+                isChecked
+                  ? "bg-emerald-50 border-emerald-400 text-emerald-800 font-semibold shadow-sm"
+                  : "bg-slate-100 hover:bg-emerald-50/70 border-slate-200 hover:border-emerald-300 text-slate-600"
+              }">
+                <label class="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 cursor-pointer select-none">
+                  <input type="checkbox" data-check-nominal="${n}" ${isChecked ? "checked" : ""}
+                    class="w-3 h-3 rounded accent-emerald-700 cursor-pointer" />
+                  <span>${formatRupiah(n)}</span>
+                </label>
+                <button type="button" data-del-nominal="${n}" title="Hapus dari daftar pilihan"
+                  class="px-1.5 py-1 border-l border-slate-200/80 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-r-lg transition flex items-center justify-center">
+                  <i data-lucide="x" class="w-3 h-3"></i>
+                </button>
+              </div>
+            `;
+          }).join("")}
+        `;
+      }
+
+      nomPresets.querySelectorAll("[data-check-nominal]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const val = Number(cb.dataset.checkNominal);
+          if (cb.checked) {
+            state.iuranDefaultNominal = val;
+            $("iuran-nominal").value = val;
+          } else {
+            state.iuranDefaultNominal = null;
+          }
+          saveIuranDefaults();
+          populateIuranInputHistory();
+        });
+      });
+
+      nomPresets.querySelectorAll("[data-del-nominal]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const val = Number(btn.dataset.delNominal);
+          if (!state.iuranHiddenNominals.includes(val)) {
+            state.iuranHiddenNominals.push(val);
+          }
+          if (Number(state.iuranDefaultNominal) === val) {
+            state.iuranDefaultNominal = null;
+          }
+          saveIuranDefaults();
+          populateIuranInputHistory();
+          showToast(`Pilihan nominal ${formatRupiah(val)} dihapus dari daftar.`, "info");
+        });
+      });
+
+      // Kumpulkan riwayat keterangan unik (kecuali yang dihapus dari daftar)
+      const ketMap = new Map();
+      if (!hiddenKetSet.has(DEFAULT_IURAN_KETERANGAN.toLowerCase())) {
+        ketMap.set(DEFAULT_IURAN_KETERANGAN.toLowerCase(), DEFAULT_IURAN_KETERANGAN);
+      }
+      if (state.iuranDefaultKeterangan && state.iuranDefaultKeterangan.trim()) {
+        const defKet = state.iuranDefaultKeterangan.trim();
+        if (!hiddenKetSet.has(defKet.toLowerCase())) {
+          ketMap.set(defKet.toLowerCase(), defKet);
+        }
+      }
+      [...state.iuranWajib]
+        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+        .forEach((i) => {
+          const txt = (i.keterangan || "").trim();
+          const key = txt.toLowerCase();
+          if (txt && !hiddenKetSet.has(key) && !ketMap.has(key)) {
+            ketMap.set(key, txt);
+          }
+        });
+      const ketList = Array.from(ketMap.values()).slice(0, 8);
+
+      const ketDatalist = $("iuran-keterangan-list");
+      ketDatalist.innerHTML = ketList.map((k) => `<option value="${k.replace(/"/g, "&quot;")}"></option>`).join("");
+
+      const ketPresets = $("iuran-keterangan-presets");
+      if (ketList.length === 0) {
+        ketPresets.innerHTML = `<span class="w-full text-[10px] text-slate-400">Belum ada pilihan tersimpan. Ketik manual lalu simpan untuk menambah.</span>`;
+      } else {
+        ketPresets.innerHTML = `
+          <span class="w-full text-[10px] text-slate-400">Centang untuk dijadikan default (atau klik × untuk hapus dari daftar):</span>
+          ${ketList.map((k) => {
+            const safeK = k.replace(/"/g, "&quot;");
+            const isChecked = Boolean(state.iuranDefaultKeterangan) && state.iuranDefaultKeterangan.trim().toLowerCase() === k.toLowerCase();
+            return `
+              <div class="inline-flex items-center rounded-lg border text-[11px] font-medium max-w-full transition ${
+                isChecked
+                  ? "bg-emerald-50 border-emerald-400 text-emerald-800 font-semibold shadow-sm"
+                  : "bg-slate-100 hover:bg-emerald-50/70 border-slate-200 hover:border-emerald-300 text-slate-600"
+              }">
+                <label class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 min-w-0 cursor-pointer select-none">
+                  <input type="checkbox" data-check-ket="${safeK}" ${isChecked ? "checked" : ""}
+                    class="w-3 h-3 rounded accent-emerald-700 shrink-0 cursor-pointer" />
+                  <span class="truncate">${k}</span>
+                </label>
+                <button type="button" data-del-ket="${safeK}" title="Hapus dari daftar pilihan"
+                  class="px-1.5 py-1 border-l border-slate-200/80 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-r-lg shrink-0 transition flex items-center justify-center">
+                  <i data-lucide="x" class="w-3 h-3"></i>
+                </button>
+              </div>
+            `;
+          }).join("")}
+        `;
+      }
+
+      ketPresets.querySelectorAll("[data-check-ket]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const val = cb.dataset.checkKet;
+          if (cb.checked) {
+            state.iuranDefaultKeterangan = val;
+            $("iuran-keterangan").value = val;
+          } else {
+            state.iuranDefaultKeterangan = "";
+          }
+          saveIuranDefaults();
+          populateIuranInputHistory();
+        });
+      });
+
+      ketPresets.querySelectorAll("[data-del-ket]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const val = btn.dataset.delKet;
+          const key = val.trim().toLowerCase();
+          if (!state.iuranHiddenKeterangans.includes(key)) {
+            state.iuranHiddenKeterangans.push(key);
+          }
+          if (state.iuranDefaultKeterangan && state.iuranDefaultKeterangan.trim().toLowerCase() === key) {
+            state.iuranDefaultKeterangan = "";
+          }
+          saveIuranDefaults();
+          populateIuranInputHistory();
+          showToast(`Pilihan keterangan "${val}" dihapus dari daftar.`, "info");
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    // Jika mengetik manual nilai yang berbeda, lepaskan centang default lama
+    $("iuran-nominal").addEventListener("input", () => {
+      if ($("iuran-id").value) return;
+      const typed = Number($("iuran-nominal").value);
+      if (state.iuranDefaultNominal !== null && typed !== Number(state.iuranDefaultNominal)) {
+        state.iuranDefaultNominal = null;
+        saveIuranDefaults();
+        populateIuranInputHistory();
+      }
+    });
+
+    $("iuran-keterangan").addEventListener("input", () => {
+      if ($("iuran-id").value) return;
+      const typed = $("iuran-keterangan").value.trim().toLowerCase();
+      if (state.iuranDefaultKeterangan && typed !== state.iuranDefaultKeterangan.trim().toLowerCase()) {
+        state.iuranDefaultKeterangan = "";
+        saveIuranDefaults();
+        populateIuranInputHistory();
+      }
+    });
+
     function openIuranModal(item = null) {
       if (!isAdmin()) return;
       const today = new Date().toISOString().slice(0, 10);
@@ -3025,10 +3263,11 @@
       $("iuran-jamaah-suggestions").classList.add("hidden");
       $("iuran-rt").value = item ? (item.rt || "") : "";
       $("iuran-tanggal").value = item ? (item.tanggal || today) : today;
-      $("iuran-nominal").value = item ? (item.nominal || "") : "";
-      $("iuran-keterangan").value = item ? (item.keterangan || "") : "";
+      $("iuran-nominal").value = item ? (item.nominal || "") : (state.iuranDefaultNominal || "");
+      $("iuran-keterangan").value = item ? (item.keterangan || "") : (state.iuranDefaultKeterangan || "");
       $("iuran-pj").value = item ? (item.penanggungJawab || "") : (state.currentUser?.nama || "Bendahara DKM");
       $("modal-iuran-title").textContent = item ? "Edit Setoran Iuran Wajib" : "Catat Setoran Iuran Wajib";
+      populateIuranInputHistory();
       updateIuranDuplicateWarning();
       $("modal-iuran").classList.remove("hidden");
       lucide.createIcons();
@@ -3081,6 +3320,19 @@
         return;
       }
 
+      // Jika nilai yang diketik manual pernah dihapus dari daftar, tampilkan kembali
+      let unhidden = false;
+      if (state.iuranHiddenNominals.includes(payload.nominal)) {
+        state.iuranHiddenNominals = state.iuranHiddenNominals.filter((n) => n !== payload.nominal);
+        unhidden = true;
+      }
+      const ketKey = payload.keterangan.toLowerCase();
+      if (ketKey && state.iuranHiddenKeterangans.includes(ketKey)) {
+        state.iuranHiddenKeterangans = state.iuranHiddenKeterangans.filter((k) => k !== ketKey);
+        unhidden = true;
+      }
+      if (unhidden) await saveIuranDefaults();
+
       try {
         if (IS_PREVIEW) {
           if (id) {
@@ -3107,14 +3359,14 @@
           }
         }
 
-        await syncIuranRekapToTransactions([oldItem?.rt, rt]);
+        await syncIuranRekapToTransactions([oldItem?.rt, payload.rt]);
         $("modal-iuran").classList.add("hidden");
         renderIuran();
         renderRekap();
         renderTransactions();
         renderDashboard();
         renderReport();
-        showToast(id ? "Setoran diperbarui & rekap kas tersinkron." : "Setoran dicatat & rekap kas tersinkron.");
+        showToast(id ? "Setoran iuran wajib diperbarui & disinkronkan ke Kas." : "Setoran iuran wajib dicatat & disinkronkan ke Kas.");
       } catch (err) {
         console.error(err);
         showToast("Gagal menyimpan setoran iuran wajib.", "error");
@@ -3124,7 +3376,7 @@
     function deleteIuran(id) {
       const item = state.iuranWajib.find((i) => i.id === id);
       if (!item) return;
-      openConfirm(`Hapus setoran atas nama "${item.jamaahNama}" (${formatRupiah(item.nominal)})?`, async () => {
+      openConfirm(`Hapus setoran "${item.jamaahNama}" (${formatRupiah(item.nominal)})?`, async () => {
         try {
           if (!IS_PREVIEW) await deleteDoc(doc(db, "iuran_wajib", id));
           state.iuranWajib = state.iuranWajib.filter((i) => i.id !== id);
@@ -3134,61 +3386,60 @@
           renderTransactions();
           renderDashboard();
           renderReport();
-          showToast("Setoran dihapus & rekap kas diperbarui.");
+          showToast("Setoran iuran wajib dihapus & rekap Kas diperbarui.");
         } catch (err) {
           console.error(err);
-          showToast("Gagal menghapus setoran.", "error");
+          showToast("Gagal menghapus setoran iuran wajib.", "error");
         }
       });
     }
 
     // Export Excel Setoran Iuran Wajib
     $("btn-export-iuran").addEventListener("click", () => {
-      const list = getFilteredIuran();
-      if (list.length === 0) {
-        showToast("Tidak ada data setoran untuk diekspor.", "info");
+      const filtered = getFilteredIuran();
+      if (filtered.length === 0) {
+        showToast("Belum ada data setoran iuran untuk diekspor.", "info");
         return;
       }
-      const rows = list.map((i, idx) => ({
+      const rows = filtered.map((i, idx) => ({
         No: idx + 1,
-        Tanggal: i.tanggal,
-        "Nama Jamaah": i.jamaahNama,
-        RT: i.rt,
-        Keterangan: i.keterangan,
-        "Penanggung Jawab": i.penanggungJawab,
-        Nominal: Number(i.nominal) || 0
+        Tanggal: i.tanggal || "-",
+        "Nama Jamaah": i.jamaahNama || "-",
+        RT: i.rt || "-",
+        Nominal: Number(i.nominal) || 0,
+        Keterangan: i.keterangan || "-",
+        "Penanggung Jawab": i.penanggungJawab || "-"
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Setoran Iuran Wajib");
       XLSX.writeFile(wb, `Setoran_Iuran_Wajib_${new Date().toISOString().slice(0, 10)}.xlsx`);
-      showToast("Data setoran berhasil diekspor ke Excel.");
+      showToast("Data setoran iuran wajib berhasil diekspor ke Excel.");
     });
 
     // Unduh PDF Setoran Iuran Wajib
     $("btn-download-pdf-iuran").addEventListener("click", () => {
-      const list = getFilteredIuran();
-      if (list.length === 0) {
-        showToast("Tidak ada data setoran untuk diunduh.", "info");
+      const filtered = getFilteredIuran();
+      if (filtered.length === 0) {
+        showToast("Belum ada data setoran iuran untuk diunduh.", "info");
         return;
       }
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const total = list.reduce((sum, i) => sum + (Number(i.nominal) || 0), 0);
+      const total = filtered.reduce((sum, i) => sum + (Number(i.nominal) || 0), 0);
 
       pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(14);
-      pdf.text(state.profile.namaMasjid || "KAS Masjid", 14, 16);
+      pdf.setFontSize(13);
+      pdf.text(state.profile.namaMasjid || "KAS Masjid", 14, 15);
       pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(10);
-      pdf.text("Laporan Setoran Iuran Wajib Jamaah", 14, 22);
       pdf.setFontSize(9);
-      pdf.text(`Dicetak: ${formatDateID(new Date().toISOString().slice(0, 10))}  |  Total: ${formatRupiah(total)}`, 14, 27);
+      pdf.text("Laporan Setoran Iuran Wajib Jamaah", 14, 21);
+      pdf.text(`Dicetak: ${formatDateID(new Date().toISOString().slice(0, 10))} • Total: ${filtered.length} setoran`, 14, 26);
 
       pdf.autoTable({
-        startY: 32,
+        startY: 31,
         head: [["No", "Tanggal", "Nama Jamaah", "RT", "Keterangan", "Nominal"]],
-        body: list.map((i, idx) => [
+        body: filtered.map((i, idx) => [
           idx + 1,
           formatDateID(i.tanggal),
           i.jamaahNama || "-",
@@ -3197,53 +3448,64 @@
           formatRupiah(i.nominal)
         ]),
         foot: [["", "", "", "", "TOTAL SETORAN", formatRupiah(total)]],
-        styles: { fontSize: 8.5, cellPadding: 2.5 },
-        headStyles: { fillColor: [11, 26, 22], textColor: [255, 255, 255] },
-        footStyles: { fillColor: [243, 246, 244], textColor: [15, 81, 50], fontStyle: "bold" },
-        columnStyles: { 5: { halign: "right" } }
+        theme: "grid",
+        styles: { fontSize: 8.5, textColor: [20, 20, 20], lineColor: [180, 180, 180] },
+        headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+        footStyles: { fillColor: [245, 245, 245], textColor: [0, 0, 0], fontStyle: "bold" },
+        columnStyles: { 0: { halign: "center", cellWidth: 10 }, 5: { halign: "right" } }
       });
 
       pdf.save(`Setoran_Iuran_Wajib_${new Date().toISOString().slice(0, 10)}.pdf`);
-      showToast("File PDF Setoran Iuran Wajib berhasil diunduh.");
+      showToast("Laporan Setoran Iuran Wajib PDF berhasil diunduh.");
     });
 
     // ==================== MASTER DATA: SUB-MENU 3 (REKAP IURAN JAMAAH) ====================
-    function getRekapData() {
+    function getRekapRows() {
       const q = ($("rekap-filter-search").value || "").trim().toLowerCase();
-      const rt = $("rekap-filter-rt").value;
-      const status = $("rekap-filter-status").value;
-      const m = $("rekap-filter-month").value;
-      const y = $("rekap-filter-year").value;
+      const rtFilter = $("rekap-filter-rt").value;
+      const statusFilter = $("rekap-filter-status").value;
+      const mFilter = $("rekap-filter-month").value;
+      const yFilter = $("rekap-filter-year").value;
 
-      const iuranPeriod = state.iuranWajib.filter((i) => {
+      // Filter setoran sesuai bulan & tahun terpilih
+      const periodIuran = state.iuranWajib.filter((i) => {
         const [iy, im] = (i.tanggal || "").split("-");
-        const matchM = !m || im === m;
-        const matchY = !y || iy === y;
+        const matchM = !mFilter || im === mFilter;
+        const matchY = !yFilter || iy === yFilter;
         return matchM && matchY;
       });
 
-      const base = [...state.jamaah]
-        .sort((a, b) => (a.rt || "").localeCompare(b.rt || "", "id", { numeric: true }) || (a.nama || "").localeCompare(b.nama || "", "id"))
+      const allRows = [...state.jamaah]
+        .sort((a, b) =>
+          (a.rt || "").localeCompare(b.rt || "", "id", { numeric: true }) ||
+          (a.nama || "").localeCompare(b.nama || "", "id")
+        )
         .map((j) => {
-          const found = iuranPeriod.find(
-            (i) => i.jamaahId === j.id || (i.jamaahNama || "").trim().toLowerCase() === (j.nama || "").trim().toLowerCase()
+          const normName = (j.nama || "").trim().toLowerCase();
+          const payments = periodIuran.filter(
+            (i) => (i.jamaahId && i.jamaahId === j.id) || (i.jamaahNama || "").trim().toLowerCase() === normName
           );
+          const totalBayar = payments.reduce((sum, p) => sum + (Number(p.nominal) || 0), 0);
+          const latestDate = payments.map((p) => p.tanggal || "").filter(Boolean).sort().pop() || "";
+          const sudahBayar = payments.length > 0;
           return {
-            id: j.id,
-            nama: j.nama,
-            rt: j.rt,
-            sudahBayar: Boolean(found),
-            tanggalBayar: found ? found.tanggal : "",
-            nominal: found ? Number(found.nominal) || 0 : 0
+            jamaahId: j.id,
+            nama: j.nama || "-",
+            rt: j.rt || "-",
+            status: sudahBayar ? "sudah" : "belum",
+            tanggalBayar: latestDate,
+            nominal: totalBayar
           };
         });
 
-      return base.filter((row) => {
-        const matchQ = !q || (row.nama || "").toLowerCase().includes(q) || (row.rt || "").toLowerCase().includes(q);
-        const matchRT = !rt || (row.rt || "").trim() === rt;
-        const matchStatus = !status || (status === "sudah" ? row.sudahBayar : !row.sudahBayar);
-        return matchQ && matchRT && matchStatus;
+      const baseFiltered = allRows.filter((row) => {
+        const matchQ = !q || row.nama.toLowerCase().includes(q) || row.rt.toLowerCase().includes(q);
+        const matchRT = !rtFilter || row.rt.trim() === rtFilter;
+        return matchQ && matchRT;
       });
+
+      const finalFiltered = baseFiltered.filter((row) => !statusFilter || row.status === statusFilter);
+      return { allRows, baseFiltered, finalFiltered };
     }
 
     function renderRekap() {
@@ -3251,158 +3513,196 @@
       const q = ($("rekap-filter-search").value || "").trim();
       $("rekap-search-clear").classList.toggle("hidden", !q);
 
-      const rows = getRekapData();
-      const sudahList = rows.filter((r) => r.sudahBayar);
-      const belumCount = rows.length - sudahList.length;
-      const totalNominal = sudahList.reduce((sum, r) => sum + r.nominal, 0);
+      const { allRows, baseFiltered, finalFiltered } = getRekapRows();
+      const sudahRows = baseFiltered.filter((r) => r.status === "sudah");
+      const belumCount = baseFiltered.length - sudahRows.length;
+      const totalNominal = sudahRows.reduce((sum, r) => sum + r.nominal, 0);
 
-      $("master-rekap-tab-count").textContent = state.jamaah.length;
-      $("rekap-stat-total").textContent = rows.length;
-      $("rekap-stat-sudah").textContent = sudahList.length;
+      $("master-rekap-tab-count").textContent = allRows.length;
+      $("rekap-stat-total").textContent = baseFiltered.length;
+      $("rekap-stat-sudah").textContent = sudahRows.length;
       $("rekap-stat-nominal").textContent = formatRupiah(totalNominal);
       $("rekap-stat-belum").textContent = belumCount;
-      $("rekap-shown-count").textContent = rows.length;
-      $("rekap-total-count").textContent = state.jamaah.length;
+      $("rekap-total-count").textContent = allRows.length;
+      $("rekap-shown-count").textContent = finalFiltered.length;
 
       const tbody = $("rekap-table-tbody");
-      if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-xs">Tidak ada data rekap jamaah yang sesuai.</td></tr>`;
+      if (finalFiltered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-xs">Tidak ada data rekap jamaah yang sesuai filter.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = rows.map((r, idx) => `
-        <tr class="hover:bg-slate-50/80 transition">
-          <td class="px-4 py-3.5 text-xs font-semibold text-slate-500 tabular-nums">${idx + 1}</td>
-          <td class="px-4 py-3.5 font-semibold text-slate-900">${r.nama || "-"}</td>
-          <td class="px-4 py-3.5">
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/70">
-              ${r.rt || "-"}
-            </span>
-          </td>
-          <td class="px-4 py-3.5">
-            ${r.sudahBayar
-              ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Sudah Bayar</span>`
-              : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/70"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Belum Bayar</span>`
-            }
-          </td>
-          <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">${r.tanggalBayar ? formatDateID(r.tanggalBayar) : "-"}</td>
-          <td class="px-4 py-3.5 text-right font-bold tabular-nums whitespace-nowrap ${r.sudahBayar ? "text-emerald-700" : "text-slate-400"}">
-            ${r.sudahBayar ? formatRupiah(r.nominal) : "-"}
-          </td>
-        </tr>
-      `).join("");
+      tbody.innerHTML = finalFiltered.map((row, idx) => {
+        const isPaid = row.status === "sudah";
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3.5 text-xs font-semibold text-slate-500 tabular-nums">${idx + 1}</td>
+            <td class="px-4 py-3.5 font-semibold text-slate-900">${row.nama}</td>
+            <td class="px-4 py-3.5">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/70">
+                ${row.rt}
+              </span>
+            </td>
+            <td class="px-4 py-3.5">
+              ${isPaid
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Sudah Bayar</span>`
+                : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/80"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Belum Bayar</span>`
+              }
+            </td>
+            <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">${isPaid ? formatDateID(row.tanggalBayar) : "-"}</td>
+            <td class="px-4 py-3.5 text-right font-bold tabular-nums whitespace-nowrap ${isPaid ? "text-emerald-700" : "text-slate-400"}">
+              ${isPaid ? formatRupiah(row.nominal) : "-"}
+            </td>
+          </tr>
+        `;
+      }).join("");
+
       lucide.createIcons();
     }
 
-    $("rekap-filter-search").addEventListener("input", renderRekap);
-    $("rekap-filter-rt").addEventListener("change", renderRekap);
-    $("rekap-filter-status").addEventListener("change", renderRekap);
-    $("rekap-filter-month").addEventListener("change", renderRekap);
-    $("rekap-filter-year").addEventListener("change", renderRekap);
+    ["rekap-filter-search", "rekap-filter-rt", "rekap-filter-status", "rekap-filter-month", "rekap-filter-year"].forEach((id) => {
+      const ev = id === "rekap-filter-search" ? "input" : "change";
+      $(id).addEventListener(ev, renderRekap);
+    });
     $("rekap-search-btn").addEventListener("click", renderRekap);
     $("rekap-search-clear").addEventListener("click", () => {
       $("rekap-filter-search").value = "";
       renderRekap();
     });
 
+    // Export Excel Rekap
     $("btn-export-rekap").addEventListener("click", () => {
-      const rows = getRekapData();
-      if (rows.length === 0) {
+      const { finalFiltered } = getRekapRows();
+      if (finalFiltered.length === 0) {
         showToast("Tidak ada data rekap untuk diekspor.", "info");
         return;
       }
-      const data = rows.map((r, idx) => ({
+      const rows = finalFiltered.map((r, idx) => ({
         No: idx + 1,
         "Nama Jamaah": r.nama,
         RT: r.rt,
-        Status: r.sudahBayar ? "Sudah Bayar" : "Belum Bayar",
-        "Tanggal Bayar": r.tanggalBayar || "-",
-        Nominal: r.nominal
+        Status: r.status === "sudah" ? "Sudah Bayar" : "Belum Bayar",
+        "Tanggal Bayar": r.status === "sudah" ? formatDateID(r.tanggalBayar) : "-",
+        Nominal: r.status === "sudah" ? r.nominal : 0
       }));
-      const ws = XLSX.utils.json_to_sheet(data);
+      const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Rekap Iuran");
+      XLSX.utils.book_append_sheet(wb, ws, "Rekap Iuran Jamaah");
       XLSX.writeFile(wb, `Rekap_Iuran_Jamaah_${new Date().toISOString().slice(0, 10)}.xlsx`);
-      showToast("Rekap iuran berhasil diekspor ke Excel.");
+      showToast("Data rekap iuran jamaah berhasil diekspor ke Excel.");
     });
 
+    // Unduh PDF Rekap
     $("btn-download-pdf-rekap").addEventListener("click", () => {
-      const rows = getRekapData();
-      if (rows.length === 0) {
+      const { finalFiltered } = getRekapRows();
+      if (finalFiltered.length === 0) {
         showToast("Tidak ada data rekap untuk diunduh.", "info");
         return;
       }
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const sudah = rows.filter((r) => r.sudahBayar);
-      const total = sudah.reduce((s, r) => s + r.nominal, 0);
+      const sudahCount = finalFiltered.filter((r) => r.status === "sudah").length;
+      const belumCount = finalFiltered.length - sudahCount;
+      const totalNom = finalFiltered.reduce((sum, r) => sum + (r.nominal || 0), 0);
 
       pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(14);
-      pdf.text(state.profile.namaMasjid || "KAS Masjid", 14, 16);
+      pdf.setFontSize(13);
+      pdf.text(state.profile.namaMasjid || "KAS Masjid", 14, 15);
       pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(10);
-      pdf.text("Rekap Pembayaran Iuran Wajib Jamaah", 14, 22);
       pdf.setFontSize(9);
-      pdf.text(`Sudah Bayar: ${sudah.length} | Belum Bayar: ${rows.length - sudah.length} | Total: ${formatRupiah(total)}`, 14, 27);
+      pdf.text("Rekap Status Pembayaran Iuran Wajib Jamaah", 14, 21);
+      pdf.text(`Sudah Bayar: ${sudahCount} • Belum Bayar: ${belumCount} • Total Terkumpul: ${formatRupiah(totalNom)}`, 14, 26);
 
       pdf.autoTable({
-        startY: 32,
+        startY: 31,
         head: [["No", "Nama Jamaah", "RT", "Status", "Tanggal Bayar", "Nominal"]],
-        body: rows.map((r, idx) => [
+        body: finalFiltered.map((r, idx) => [
           idx + 1,
-          r.nama || "-",
-          r.rt || "-",
-          r.sudahBayar ? "Sudah Bayar" : "Belum Bayar",
-          r.tanggalBayar ? formatDateID(r.tanggalBayar) : "-",
-          r.sudahBayar ? formatRupiah(r.nominal) : "-"
+          r.nama,
+          r.rt,
+          r.status === "sudah" ? "Sudah Bayar" : "Belum Bayar",
+          r.status === "sudah" ? formatDateID(r.tanggalBayar) : "-",
+          r.status === "sudah" ? formatRupiah(r.nominal) : "-"
         ]),
-        styles: { fontSize: 8.5, cellPadding: 2.5 },
-        headStyles: { fillColor: [11, 26, 22], textColor: [255, 255, 255] },
-        columnStyles: { 5: { halign: "right" } }
+        foot: [["", "", "", "", "TOTAL", formatRupiah(totalNom)]],
+        theme: "grid",
+        styles: { fontSize: 8.5, textColor: [20, 20, 20], lineColor: [180, 180, 180] },
+        headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+        footStyles: { fillColor: [245, 245, 245], textColor: [0, 0, 0], fontStyle: "bold" },
+        columnStyles: { 0: { halign: "center", cellWidth: 10 }, 5: { halign: "right" } }
       });
 
       pdf.save(`Rekap_Iuran_Jamaah_${new Date().toISOString().slice(0, 10)}.pdf`);
-      showToast("File PDF Rekap Iuran berhasil diunduh.");
+      showToast("Rekap Iuran Jamaah PDF berhasil diunduh.");
     });
 
     // ==================== PAGE 2: TRANSAKSI KAS ====================
-    function populateTxCategoryOptions(selectId, tipe = "", includeAll = false) {
-      const sel = $(selectId);
-      if (!sel) return;
-      const curVal = sel.value;
-      const cats = state.categories.filter((c) => !tipe || c.tipe === tipe);
-      sel.innerHTML = (includeAll ? `<option value="">Semua Kategori</option>` : "") +
-        cats.map((c) => `<option value="${c.id}">${c.nama}</option>`).join("");
-      if (cats.some((c) => c.id === curVal)) sel.value = curVal;
+    function populateTxCategoryOptions() {
+      // Filter kategori di halaman Transaksi Kas
+      const filterCat = $("tx-filter-cat");
+      const curFilter = filterCat.value;
+      filterCat.innerHTML = `<option value="">Semua Kategori</option>` + state.categories.map((c) => `
+        <option value="${c.id}">${c.nama} (${c.tipe === "masuk" ? "Masuk" : "Keluar"})</option>
+      `).join("");
+      if (state.categories.some((c) => c.id === curFilter)) filterCat.value = curFilter;
+
+      // Pilihan kategori di modal Catat Transaksi sesuai tipe terpilih
+      const tipe = $("tx-tipe").value;
+      const modalCat = $("tx-kategori");
+      const curModal = modalCat.value;
+      const list = state.categories.filter((c) => c.tipe === tipe);
+      modalCat.innerHTML = list.length > 0
+        ? list.map((c) => `<option value="${c.id}">${c.nama}</option>`).join("")
+        : `<option value="">Belum ada kategori ${tipe}</option>`;
+      if (list.some((c) => c.id === curModal)) modalCat.value = curModal;
     }
 
-    function renderTransactions() {
-      populateTxCategoryOptions("tx-filter-cat", "", true);
+    function getFilteredTransactions() {
       const q = ($("tx-filter-search").value || "").trim().toLowerCase();
       const tipe = $("tx-filter-type").value;
       const catId = $("tx-filter-cat").value;
-      const m = $("tx-filter-month").value;
+      const mStartRaw = $("tx-filter-month-start").value;
+      const mEndRaw = $("tx-filter-month").value;
       const y = $("tx-filter-year").value;
 
-      const filtered = [...state.transactions]
+      let mStart = mStartRaw ? parseInt(mStartRaw, 10) : null;
+      let mEnd = mEndRaw ? parseInt(mEndRaw, 10) : null;
+      if (mStart !== null && mEnd !== null && mStart > mEnd) {
+        [mStart, mEnd] = [mEnd, mStart];
+      }
+
+      return [...state.transactions]
         .filter((t) => {
           const matchQ = !q ||
             (t.keterangan || "").toLowerCase().includes(q) ||
             (t.kategoriNama || "").toLowerCase().includes(q) ||
             (t.penanggungJawab || "").toLowerCase().includes(q);
-          const matchTipe = !tipe || t.tipe === tipe;
+          const matchType = !tipe || t.tipe === tipe;
           const matchCat = !catId || t.kategoriId === catId;
+
           const [ty, tm] = (t.tanggal || "").split("-");
-          const matchM = !m || tm === m;
-          const matchY = !y || ty === y;
-          return matchQ && matchTipe && matchCat && matchM && matchY;
+          const txMonth = tm ? parseInt(tm, 10) : null;
+          let matchMonth = true;
+          if (mStart !== null && mEnd !== null) {
+            matchMonth = txMonth !== null && txMonth >= mStart && txMonth <= mEnd;
+          } else if (mStart !== null) {
+            matchMonth = txMonth === mStart;
+          } else if (mEnd !== null) {
+            matchMonth = txMonth === mEnd;
+          }
+          const matchYear = !y || ty === y;
+          return matchQ && matchType && matchCat && matchMonth && matchYear;
         })
         .sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+    }
 
+    function renderTransactions() {
+      populateTxCategoryOptions();
+      const filtered = getFilteredTransactions();
       const tbody = $("tx-table-tbody");
+
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${isAdmin() ? 6 : 5}" class="px-5 py-10 text-center text-gray-400 text-xs">Tidak ada transaksi kas yang sesuai.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${isAdmin() ? 6 : 5}" class="px-5 py-10 text-center text-gray-400 text-xs">Tidak ada transaksi kas yang sesuai filter.</td></tr>`;
         return;
       }
 
@@ -3411,12 +3711,12 @@
         return `
           <tr class="hover:bg-gray-50/80 transition">
             <td class="px-4 py-3.5 text-xs text-gray-600 whitespace-nowrap">${formatDateID(t.tanggal)}</td>
-            <td class="px-4 py-3.5">
+            <td class="px-4 py-3.5 whitespace-nowrap">
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isIn ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}">
                 ${isIn ? "Pemasukan" : "Pengeluaran"}
               </span>
             </td>
-            <td class="px-4 py-3.5 text-xs font-medium text-gray-800">${t.kategoriNama || "-"}</td>
+            <td class="px-4 py-3.5 text-xs sm:text-sm font-medium text-gray-800">${t.kategoriNama || "-"}</td>
             <td class="px-4 py-3.5">
               <p class="text-xs sm:text-sm text-gray-900">${t.keterangan || "-"}</p>
               <p class="text-[11px] text-gray-400">PJ: ${t.penanggungJawab || "-"}</p>
@@ -3427,10 +3727,10 @@
             ${isAdmin() ? `
               <td class="px-4 py-3.5 text-center whitespace-nowrap">
                 <div class="inline-flex items-center gap-1">
-                  <button data-edit-tx="${t.id}" class="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 transition" title="Edit">
+                  <button data-edit-tx="${t.id}" title="Edit Transaksi" class="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 transition">
                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                   </button>
-                  <button data-del-tx="${t.id}" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Hapus">
+                  <button data-del-tx="${t.id}" title="Hapus Transaksi" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
@@ -3452,62 +3752,135 @@
       lucide.createIcons();
     }
 
-    ["tx-filter-search", "tx-filter-type", "tx-filter-cat", "tx-filter-month", "tx-filter-year"].forEach((id) => {
-      $(id).addEventListener(id === "tx-filter-search" ? "input" : "change", renderTransactions);
+    ["tx-filter-search", "tx-filter-type", "tx-filter-cat", "tx-filter-month-start", "tx-filter-month", "tx-filter-year"].forEach((id) => {
+      const ev = id === "tx-filter-search" ? "input" : "change";
+      $(id).addEventListener(ev, renderTransactions);
     });
+
     $("tx-filter-reset").addEventListener("click", () => {
       $("tx-filter-search").value = "";
       $("tx-filter-type").value = "";
       $("tx-filter-cat").value = "";
+      $("tx-filter-month-start").value = "";
       $("tx-filter-month").value = "";
       $("tx-filter-year").value = "";
       renderTransactions();
     });
 
-    function openTxModal(item = null, defaultTipe = "masuk") {
+    // Cetak / Simpan PDF Transaksi Kas
+    function generateTxPDF() {
+      const filtered = getFilteredTransactions();
+      if (filtered.length === 0) {
+        showToast("Tidak ada transaksi kas untuk disimpan ke PDF.", "info");
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      let totalMasuk = 0;
+      let totalKeluar = 0;
+      filtered.forEach((t) => {
+        const nom = Number(t.nominal) || 0;
+        if (t.tipe === "masuk") totalMasuk += nom;
+        else totalKeluar += nom;
+      });
+      const selisih = totalMasuk - totalKeluar;
+
+      const mStartVal = $("tx-filter-month-start").value;
+      const mEndVal = $("tx-filter-month").value;
+      const yVal = $("tx-filter-year").value;
+      let periodText = "Semua Periode";
+      if (mStartVal && mEndVal) {
+        const sIdx = parseInt(mStartVal, 10) - 1;
+        const eIdx = parseInt(mEndVal, 10) - 1;
+        const [a, b] = sIdx <= eIdx ? [sIdx, eIdx] : [eIdx, sIdx];
+        periodText = a === b ? `${MONTHS[a]} ${yVal || ""}`.trim() : `${MONTHS[a]} s/d ${MONTHS[b]} ${yVal || ""}`.trim();
+      } else if (mStartVal || mEndVal) {
+        const idx = parseInt(mStartVal || mEndVal, 10) - 1;
+        periodText = `${MONTHS[idx]} ${yVal || ""}`.trim();
+      } else if (yVal) {
+        periodText = `Tahun ${yVal}`;
+      }
+
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(13);
+      pdf.text(state.profile.namaMasjid || "KAS Masjid", 14, 15);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(9);
+      if (state.profile.alamat) pdf.text(state.profile.alamat, 14, 20);
+      pdf.setFont("helvetica", "bold");
+      pdf.text(`Daftar Transaksi Kas • Periode: ${periodText}`, 14, 25);
+
+      pdf.autoTable({
+        startY: 30,
+        head: [["Total Pemasukan", "Total Pengeluaran", "Selisih Bersih"]],
+        body: [[formatRupiah(totalMasuk), formatRupiah(totalKeluar), formatRupiah(selisih)]],
+        theme: "grid",
+        styles: { fontSize: 9, halign: "center", textColor: [20, 20, 20], lineColor: [180, 180, 180] },
+        headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" }
+      });
+
+      pdf.autoTable({
+        startY: pdf.lastAutoTable.finalY + 6,
+        head: [["Tanggal", "Tipe", "Kategori", "Keterangan & PJ", "Nominal"]],
+        body: filtered.map((t) => [
+          formatDateID(t.tanggal),
+          t.tipe === "masuk" ? "Masuk" : "Keluar",
+          t.kategoriNama || "-",
+          `${t.keterangan || "-"}${t.penanggungJawab ? ` (PJ: ${t.penanggungJawab})` : ""}`,
+          `${t.tipe === "masuk" ? "+" : "-"} ${formatRupiah(t.nominal)}`
+        ]),
+        theme: "grid",
+        styles: { fontSize: 8.5, textColor: [20, 20, 20], lineColor: [180, 180, 180] },
+        headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: "bold" },
+        columnStyles: { 4: { halign: "right" } }
+      });
+
+      pdf.save(`Transaksi_Kas_${new Date().toISOString().slice(0, 10)}.pdf`);
+      showToast("Daftar Transaksi Kas PDF berhasil disimpan.");
+    }
+
+    $("btn-print-tx").addEventListener("click", generateTxPDF);
+
+    function openTxModal(item = null, defaultType = "masuk") {
       if (!isAdmin()) return;
       const today = new Date().toISOString().slice(0, 10);
-      const tipe = item ? item.tipe : defaultTipe;
       $("tx-id").value = item ? item.id : "";
-      $("tx-tipe").value = tipe;
-      $("tx-tanggal").value = item ? (item.tanggal || today) : today;
-      populateTxCategoryOptions("tx-kategori", tipe, false);
+      $("tx-tipe").value = item ? item.tipe : defaultType;
+      populateTxCategoryOptions();
       if (item && item.kategoriId) $("tx-kategori").value = item.kategoriId;
-      $("tx-nominal").value = item ? item.nominal : "";
-      $("tx-keterangan").value = item ? item.keterangan : "";
-      $("tx-pj").value = item ? item.penanggungJawab : (state.currentUser?.nama || "Bendahara DKM");
+      $("tx-tanggal").value = item ? (item.tanggal || today) : today;
+      $("tx-nominal").value = item ? (item.nominal || "") : "";
+      $("tx-keterangan").value = item ? (item.keterangan || "") : "";
+      $("tx-pj").value = item ? (item.penanggungJawab || "") : (state.currentUser?.nama || "Bendahara DKM");
       $("modal-tx-title").textContent = item ? "Edit Transaksi Kas" : "Catat Transaksi Kas";
       $("modal-tx").classList.remove("hidden");
       lucide.createIcons();
     }
 
     $("btn-add-tx").addEventListener("click", () => openTxModal());
-    $("tx-tipe").addEventListener("change", () => populateTxCategoryOptions("tx-kategori", $("tx-tipe").value, false));
+    $("tx-tipe").addEventListener("change", populateTxCategoryOptions);
 
     $("tx-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!isAdmin()) return;
-      const id = $("tx-id").value;
-      const tipe = $("tx-tipe").value;
+      const id = $("tx-id").value.trim();
       const catId = $("tx-kategori").value;
       const catObj = state.categories.find((c) => c.id === catId);
-
       const payload = {
+        tipe: $("tx-tipe").value,
         tanggal: $("tx-tanggal").value,
-        tipe,
-        kategoriId: catId || "",
-        kategoriNama: catObj ? catObj.nama : (tipe === "masuk" ? "Pemasukan Umum" : "Pengeluaran Umum"),
+        kategoriId: catId,
+        kategoriNama: catObj ? catObj.nama : "Umum",
         nominal: Number($("tx-nominal").value) || 0,
         keterangan: $("tx-keterangan").value.trim(),
         penanggungJawab: $("tx-pj").value.trim(),
         updatedAt: new Date().toISOString()
       };
-
       if (payload.nominal <= 0) {
         showToast("Nominal transaksi harus lebih dari 0.", "error");
         return;
       }
-
       try {
         if (IS_PREVIEW) {
           if (id) {
